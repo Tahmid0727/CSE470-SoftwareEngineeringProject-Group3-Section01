@@ -1,3 +1,4 @@
+
 package com.isp.config;
 
 import com.isp.service.CustomUserDetailsService;
@@ -9,6 +10,7 @@ import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 public class SecurityConfig {
+
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -17,20 +19,33 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http,
                                              CustomUserDetailsService userDetailsService) throws Exception {
+
         http
-            .userDetailsService(userDetailsService)
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/login", "/css/**").permitAll()
+                .requestMatchers("/login", "/css/**", "/403").permitAll()
+
+                .requestMatchers("/accounts/**").hasRole("ADMIN")
+
+                .requestMatchers("/home", "/profile", "/change-password")
+                .hasAnyRole("ADMIN", "ISP_EMPLOYEE", "SUPPORT_TECHNICIAN", "CUSTOMER")
+
                 .anyRequest().authenticated()
             )
+
             .formLogin(form -> form
                 .loginPage("/login")
                 .defaultSuccessUrl("/home", true)
                 .permitAll()
             )
+
+            .exceptionHandling(exception -> exception
+                .accessDeniedPage("/403")
+            )
+
             .logout(logout -> logout
                 .logoutSuccessUrl("/login?logout")
             );
+
         return http.build();
     }
 }

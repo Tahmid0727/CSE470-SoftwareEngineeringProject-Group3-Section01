@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -11,6 +12,19 @@
     <h1>Login successful!</h1>
     <p class="subtitle">Welcome to the ISP Management System demo.</p>
     <p>This is a temporary landing page. Your role-based dashboards can be added later.</p>
+
+    <a th:href="@{/profile}">
+        <button type="button">My Profile</button>
+    </a>
+    <br><br>
+
+<a th:href="@{/accounts}">
+    <button type="button">Manage Accounts</button>
+</a>
+<br><br>
+<a th:href="@{/change-password}">
+    <button type="button">Change Password</button>
+</a>
     <form th:action="@{/logout}" method="post">
         <button type="submit">Log out</button>
     </form>
