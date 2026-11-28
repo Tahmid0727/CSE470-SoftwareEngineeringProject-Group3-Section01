@@ -1,4 +1,4 @@
-<img width="1920" height="867" alt="image" src="https://github.com/user-attachments/assets/2b27f81b-d6ca-4fc7-8827-304aff46c233" /># CSE470-SoftwareEngineeringProject-Group3-Section01
+# CSE470-SoftwareEngineeringProject-Group3-Section01
 Software Engineering Project for CSE 470, BRACU
 ## Sprint 2 – User Management
 
