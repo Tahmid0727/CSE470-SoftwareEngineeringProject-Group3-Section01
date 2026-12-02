@@ -1,0 +1,76 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Create Account</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+            padding: 40px;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            max-width: 450px;
+            margin: auto;
+            border-radius: 8px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 15px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h2>Create New Account</h2>
+
+    <p th:if="${param.error}" style="color: red;">
+        This email is already registered!
+    </p>
+
+    <form th:action="@{/accounts/create}" method="post">
+
+        <label>Full Name</label>
+        <input type="text" name="fullName" required>
+
+        <label>Email</label>
+        <input type="email" name="email" required>
+
+        <label>Password</label>
+        <input type="password" name="password" required>
+
+        <label>Phone</label>
+        <input type="text" name="phone">
+
+        <label>Address</label>
+        <textarea name="address"></textarea>
+
+        <label>Account Type</label>
+        <select name="role" required>
+            <option value="CUSTOMER">Customer</option>
+            <option value="ISP_EMPLOYEE">ISP Employee</option>
+        </select>
+
+        <button type="submit">Create Account</button>
+
+    </form>
+
+</div>
+</body>
+</html>

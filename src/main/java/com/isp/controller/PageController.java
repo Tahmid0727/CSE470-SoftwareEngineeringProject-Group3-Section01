@@ -14,4 +14,8 @@ public class PageController {
     public String home() {
         return "home";
     }
+    @GetMapping("/403")
+public String accessDenied() {
+    return "error/403";
+}
 }
