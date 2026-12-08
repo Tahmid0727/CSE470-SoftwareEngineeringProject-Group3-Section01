@@ -1,6 +1,8 @@
 package com.isp.controller;
 
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller
@@ -11,7 +13,9 @@ public class PageController {
     }
 
     @GetMapping("/home")
-    public String home() {
+    public String home(Authentication authentication, Model model) {
+        model.addAttribute("showTickets", authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_CUSTOMER".equals(authority.getAuthority())));
         return "home";
     }
     @GetMapping("/403")

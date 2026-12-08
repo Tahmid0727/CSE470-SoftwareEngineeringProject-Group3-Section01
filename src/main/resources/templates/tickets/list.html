@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My support tickets</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<main class="login-card ticket-card">
+    <p><a th:href="@{/home}">Home</a></p>
+    <h1>My support tickets</h1>
+    <p><a th:href="@{/tickets/new}">Create ticket</a></p>
+    <p th:if="${tickets.empty}">You have no support tickets yet.</p>
+    <ul th:unless="${tickets.empty}">
+        <li th:each="ticket : ${tickets}">
+            <a th:href="@{/tickets/{id}(id=${ticket.id})}" th:text="${ticket.subject}">Ticket subject</a>
+            <p th:text="|${ticket.status} · ${ticket.category} · ${ticket.priority}|"></p>
+        </li>
+    </ul>
+</main>
+</body>
+</html>

@@ -25,6 +25,7 @@
 <a th:href="@{/change-password}">
     <button type="button">Change Password</button>
 </a>
+    <p th:if="${showTickets}"><a th:href="@{/tickets}">My support tickets</a></p>
     <form th:action="@{/logout}" method="post">
         <button type="submit">Log out</button>
     </form>

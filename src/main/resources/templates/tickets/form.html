@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${ticketId == null ? 'Create ticket' : 'Edit ticket'}">Support ticket</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<main class="login-card ticket-card">
+    <p><a th:href="@{/tickets}">My support tickets</a></p>
+    <h1 th:text="${ticketId == null ? 'Create ticket' : 'Edit ticket'}">Support ticket</h1>
+    <form method="post" th:object="${ticketForm}"
+          th:action="${ticketId == null} ? @{/tickets} : @{/tickets/{id}/edit(id=${ticketId})}">
+        <label for="subject">Subject</label>
+        <input type="text" th:field="*{subject}" maxlength="150" required>
+        <p class="message error" th:if="${#fields.hasErrors('subject')}" th:errors="*{subject}"></p>
+
+        <label for="description">Description</label>
+        <textarea th:field="*{description}" rows="8" maxlength="4000" required></textarea>
+        <p class="message error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></p>
+
+        <label for="category">Category</label>
+        <select th:field="*{category}" required>
+            <option value="">Select a category</option>
+            <option th:each="category : ${categories}" th:value="${category}" th:text="${category}"></option>
+        </select>
+        <p class="message error" th:if="${#fields.hasErrors('category')}">Select a valid category.</p>
+
+        <label for="priority">Priority</label>
+        <select th:field="*{priority}" required>
+            <option value="">Select a priority</option>
+            <option th:each="priority : ${priorities}" th:value="${priority}" th:text="${priority}"></option>
+        </select>
+        <p class="message error" th:if="${#fields.hasErrors('priority')}">Select a valid priority.</p>
+
+        <button type="submit" th:text="${ticketId == null ? 'Submit ticket' : 'Save changes'}">Save</button>
+    </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support ticket details</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<main class="login-card ticket-card">
+    <p><a th:href="@{/tickets}">My support tickets</a></p>
+    <h1 th:text="${ticket.subject}">Ticket subject</h1>
+    <dl>
+        <dt>Description</dt>
+        <dd class="ticket-description" th:text="${ticket.description}"></dd>
+        <dt>Category</dt>
+        <dd th:text="${ticket.category}"></dd>
+        <dt>Priority</dt>
+        <dd th:text="${ticket.priority}"></dd>
+        <dt>Status</dt>
+        <dd th:text="${ticket.status}"></dd>
+        <dt>Created (UTC)</dt>
+        <dd><time th:datetime="${ticket.createdAt}" th:text="${ticket.createdAt}"></time></dd>
+        <dt>Last updated (UTC)</dt>
+        <dd><time th:datetime="${ticket.updatedAt}" th:text="${ticket.updatedAt}"></time></dd>
+        <dt>Assigned technician</dt>
+        <dd th:text="${ticket.assignedTechnician == null ? 'Unassigned' : ticket.assignedTechnician.fullName}"></dd>
+    </dl>
+    <p th:if="${ticket.editable}"><a th:href="@{/tickets/{id}/edit(id=${ticket.id})}">Edit ticket</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,96 @@
+package com.isp.controller;
+
+import com.isp.entity.SupportTicket;
+import com.isp.entity.SupportTicket.TicketCategory;
+import com.isp.entity.SupportTicket.TicketPriority;
+import com.isp.service.SupportTicketService;
+import jakarta.validation.Valid;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.*;
+import java.security.Principal;
+
+@Controller
+@RequestMapping("/tickets")
+public class SupportTicketController {
+    private final SupportTicketService tickets;
+
+    public SupportTicketController(SupportTicketService tickets) {
+        this.tickets = tickets;
+    }
+
+    @InitBinder("ticketForm")
+    public void bindTicketFields(WebDataBinder binder) {
+        binder.setAllowedFields("subject", "description", "category", "priority");
+    }
+
+    @ModelAttribute("categories")
+    public TicketCategory[] categories() {
+        return TicketCategory.values();
+    }
+
+    @ModelAttribute("priorities")
+    public TicketPriority[] priorities() {
+        return TicketPriority.values();
+    }
+
+    @GetMapping
+    public String list(Principal principal, Model model) {
+        model.addAttribute("tickets", tickets.list(principal.getName()));
+        return "tickets/list";
+    }
+
+    @GetMapping("/new")
+    public String createForm(Model model) {
+        model.addAttribute("ticketForm", new TicketForm());
+        return "tickets/form";
+    }
+
+    @PostMapping
+    public String create(Principal principal, @Valid @ModelAttribute("ticketForm") TicketForm form,
+                         BindingResult errors) {
+        if (errors.hasErrors()) {
+            return "tickets/form";
+        }
+        SupportTicket ticket = tickets.create(principal.getName(), form.getSubject(),
+                form.getDescription(), form.getCategory(), form.getPriority());
+        return "redirect:/tickets/" + ticket.getId();
+    }
+
+    @GetMapping("/{id}")
+    public String details(Principal principal, @PathVariable Long id, Model model) {
+        model.addAttribute("ticket", tickets.view(principal.getName(), id));
+        return "tickets/details";
+    }
+
+    @GetMapping("/{id}/edit")
+    public String editForm(Principal principal, @PathVariable Long id, Model model) {
+        model.addAttribute("ticketForm", new TicketForm(tickets.viewEditable(principal.getName(), id)));
+        model.addAttribute("ticketId", id);
+        return "tickets/form";
+    }
+
+    @PostMapping("/{id}/edit")
+    public String edit(Principal principal, @PathVariable Long id,
+                       @Valid @ModelAttribute("ticketForm") TicketForm form,
+                       BindingResult errors, Model model) {
+        if (errors.hasErrors()) {
+            tickets.viewEditable(principal.getName(), id);
+            model.addAttribute("ticketId", id);
+            return "tickets/form";
+        }
+        tickets.update(principal.getName(), id, form.getSubject(), form.getDescription(),
+                form.getCategory(), form.getPriority());
+        return "redirect:/tickets/" + id;
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<String> ticketChanged() {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body("Ticket changed. Reload and try again.");
+    }
+}
