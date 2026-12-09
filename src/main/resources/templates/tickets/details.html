@@ -25,6 +25,13 @@
         <dd th:text="${ticket.priority ?: 'Pending staff review'}"></dd>
         <dt>Status</dt>
         <dd th:text="${ticket.status}"></dd>
+        <dt th:if="${ticket.resolutionDescription != null}">Resolution</dt>
+        <dd th:if="${ticket.resolutionDescription != null}" class="ticket-description"
+            th:text="${ticket.resolutionDescription}"></dd>
+        <dt th:if="${ticket.resolvedAt != null}">Resolved (UTC)</dt>
+        <dd th:if="${ticket.resolvedAt != null}">
+            <time th:datetime="${ticket.resolvedAt}" th:text="${ticket.resolvedAt}"></time>
+        </dd>
         <dt>Created (UTC)</dt>
         <dd><time th:datetime="${ticket.createdAt}" th:text="${ticket.createdAt}"></time></dd>
         <dt>Last updated (UTC)</dt>
@@ -35,6 +42,19 @@
     <p th:if="${staffView != true and technicianView != true and ticket.editable}">
         <a th:href="@{/tickets/{id}/edit(id=${ticket.id})}">Edit ticket</a>
     </p>
+    <form th:if="${statusOptions != null and !statusOptions.empty}" method="post"
+          th:action="${technicianView} ? @{/tickets/assigned/{id}/status(id=${ticket.id})} : @{/tickets/manage/{id}/status(id=${ticket.id})}">
+        <label for="status">Update status</label>
+        <select id="status" name="status" required>
+            <option value="">Select a status</option>
+            <option th:each="option : ${statusOptions}" th:value="${option}" th:text="${option}"></option>
+        </select>
+        <th:block th:if="${!statusOptions.?[name() == 'RESOLVED'].empty}">
+            <label for="resolution">Resolution (required when selecting RESOLVED)</label>
+            <textarea id="resolution" name="resolution" th:maxlength="${resolutionMaxLength}" rows="4"></textarea>
+        </th:block>
+        <button type="submit">Save status</button>
+    </form>
     <form th:if="${staffView}" method="post" th:action="@{/tickets/manage/{id}/priority(id=${ticket.id})}">
         <label for="priority">Set priority</label>
         <select id="priority" name="priority" required>

@@ -100,7 +100,8 @@ public class SupportTicketService {
 
     public List<TechnicianWorkload> technicianWorkload(String email) {
         requireAdministrator(email);
-        return tickets.findTechnicianWorkload(TECHNICIAN_ROLE, TicketStatus.OPEN,
+        return tickets.findTechnicianWorkload(TECHNICIAN_ROLE,
+                List.of(TicketStatus.OPEN, TicketStatus.IN_PROGRESS, TicketStatus.ESCALATED),
                 List.of(TicketPriority.HIGH, TicketPriority.CRITICAL));
     }
 
@@ -111,6 +112,27 @@ public class SupportTicketService {
     public SupportTicket viewForTechnician(String email, Long id) {
         return tickets.findByIdAndAssignedTechnicianId(id, technician(email).getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+    }
+
+    @Transactional
+    public void updateStatusAsTechnician(String email, Long id, TicketStatus status, String resolution) {
+        changeStatus(viewForTechnician(email, id), status, resolution, false);
+    }
+
+    @Transactional
+    public void updateStatusAsAdministrator(String email, Long id, TicketStatus status, String resolution) {
+        requireAdministrator(email);
+        changeStatus(findTicket(id), status, resolution, true);
+    }
+
+    private void changeStatus(SupportTicket ticket, TicketStatus status, String resolution, boolean administrator) {
+        try {
+            ticket.changeStatus(status, resolution, administrator);
+        } catch (IllegalStateException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, exception.getMessage(), exception);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        }
     }
 
     private void requireAdministrator(String email) {

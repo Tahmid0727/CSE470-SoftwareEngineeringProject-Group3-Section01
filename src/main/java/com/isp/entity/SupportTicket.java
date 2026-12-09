@@ -2,6 +2,7 @@ package com.isp.entity;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -17,11 +18,12 @@ public class SupportTicket {
     }
 
     public enum TicketStatus {
-        OPEN, RESOLVED, CLOSED
+        OPEN, RESOLVED, CLOSED, IN_PROGRESS, ESCALATED
     }
 
     public static final int SUBJECT_MAX_LENGTH = 150;
     public static final int DESCRIPTION_MAX_LENGTH = 4000;
+    public static final int RESOLUTION_MAX_LENGTH = 4000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -60,6 +62,11 @@ public class SupportTicket {
 
     @Column(nullable = false)
     private Instant updatedAt;
+
+    @Column(length = RESOLUTION_MAX_LENGTH)
+    private String resolutionDescription;
+
+    private Instant resolvedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "assigned_technician_id")
@@ -101,6 +108,39 @@ public class SupportTicket {
     }
 
     public boolean isEditable() { return status == TicketStatus.OPEN; }
+
+    public List<TicketStatus> allowedStatusTransitions(boolean administrator) {
+        return switch (status) {
+            case OPEN -> administrator
+                    ? List.of(TicketStatus.IN_PROGRESS, TicketStatus.ESCALATED, TicketStatus.RESOLVED)
+                    : List.of(TicketStatus.IN_PROGRESS, TicketStatus.ESCALATED);
+            case IN_PROGRESS -> List.of(TicketStatus.RESOLVED, TicketStatus.ESCALATED);
+            case ESCALATED -> administrator ? List.of(TicketStatus.IN_PROGRESS) : List.of();
+            case RESOLVED -> administrator ? List.of(TicketStatus.CLOSED) : List.of();
+            case CLOSED -> List.of();
+        };
+    }
+
+    public void changeStatus(TicketStatus next, String resolution, boolean administrator) {
+        if (next == null || !allowedStatusTransitions(administrator).contains(next)) {
+            throw new IllegalStateException("That status transition is unavailable");
+        }
+        String description = resolution == null ? "" : resolution.strip();
+        if (next == TicketStatus.RESOLVED
+                && (description.isEmpty() || description.length() > RESOLUTION_MAX_LENGTH)) {
+            throw new IllegalArgumentException("Enter a resolution between 1 and 4,000 characters");
+        }
+        if (next != TicketStatus.RESOLVED && !description.isEmpty()) {
+            throw new IllegalArgumentException("Enter a resolution only when resolving the ticket");
+        }
+        Instant now = Instant.now();
+        if (next == TicketStatus.RESOLVED) {
+            resolutionDescription = description;
+            resolvedAt = now;
+        }
+        status = next;
+        updatedAt = now;
+    }
     public Long getId() { return id; }
     public User getCustomer() { return customer; }
     public String getSubject() { return subject; }
@@ -112,5 +152,7 @@ public class SupportTicket {
     public TicketStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public String getResolutionDescription() { return resolutionDescription; }
+    public Instant getResolvedAt() { return resolvedAt; }
     public User getAssignedTechnician() { return assignedTechnician; }
 }

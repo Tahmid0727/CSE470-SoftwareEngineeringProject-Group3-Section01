@@ -28,13 +28,13 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
                             then 1 else 0 end) as urgentCount
             from User technician
             left join SupportTicket ticket on ticket.assignedTechnician = technician
-                                          and ticket.status = :activeStatus
+                                          and ticket.status in :activeStatuses
             where technician.role = :role and technician.active = true
             group by technician.id, technician.fullName, technician.email
             order by technician.fullName, technician.id
             """)
     List<TechnicianWorkload> findTechnicianWorkload(@Param("role") String role,
-            @Param("activeStatus") TicketStatus activeStatus,
+            @Param("activeStatuses") List<TicketStatus> activeStatuses,
             @Param("urgentPriorities") List<TicketPriority> urgentPriorities);
 
     interface TechnicianWorkload {

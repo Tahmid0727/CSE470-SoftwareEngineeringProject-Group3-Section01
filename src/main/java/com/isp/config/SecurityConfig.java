@@ -26,6 +26,7 @@ public class SecurityConfig {
 
                 .requestMatchers("/accounts/**").hasRole("ADMIN")
                 .requestMatchers("/tickets/manage/workload",
+                        "/tickets/manage/*/status",
                         "/tickets/manage/*/assignment/remove").hasRole("ADMIN")
                 .requestMatchers("/tickets/assigned", "/tickets/assigned/**").hasRole("SUPPORT_TECHNICIAN")
                 .requestMatchers("/tickets/manage", "/tickets/manage/**").hasAnyRole("ADMIN", "ISP_EMPLOYEE")
