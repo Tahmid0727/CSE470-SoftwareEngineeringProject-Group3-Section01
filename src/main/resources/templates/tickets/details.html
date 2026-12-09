@@ -44,7 +44,7 @@
         </select>
         <button type="submit">Save priority</button>
     </form>
-    <section th:if="${assignmentAdmin}">
+    <section th:if="${staffView}">
         <form th:unless="${technicians.empty}" method="post"
               th:action="@{/tickets/manage/{id}/assignment(id=${ticket.id})}">
             <label for="technicianId">Assign technician</label>
@@ -57,7 +57,7 @@
             <button type="submit">Save assignment</button>
         </form>
         <p th:if="${technicians.empty}">No active support technicians available.</p>
-        <form th:if="${ticket.assignedTechnician != null}" method="post"
+        <form th:if="${assignmentAdmin == true and ticket.assignedTechnician != null}" method="post"
               th:action="@{/tickets/manage/{id}/assignment/remove(id=${ticket.id})}">
             <button type="submit">Remove assignment</button>
         </form>

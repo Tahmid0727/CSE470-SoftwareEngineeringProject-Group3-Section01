@@ -98,10 +98,8 @@ public class SupportTicketController {
         model.addAttribute("ticket", tickets.viewForStaff(principal.getName(), id));
         model.addAttribute("staffView", true);
         model.addAttribute("priorities", TicketPriority.values());
-        if (isAdministrator(principal)) {
-            model.addAttribute("technicians", tickets.assignableTechnicians(principal.getName()));
-            model.addAttribute("assignmentAdmin", true);
-        }
+        model.addAttribute("technicians", tickets.assignableTechnicians(principal.getName()));
+        model.addAttribute("assignmentAdmin", isAdministrator(principal));
         return "tickets/details";
     }
 

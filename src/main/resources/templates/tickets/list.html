@@ -21,7 +21,7 @@
                 Created by <span th:text="${ticket.customer.fullName}"></span>
                 (<span th:text="${ticket.customer.email}"></span>)
             </p>
-            <p th:if="${assignmentAdmin}">
+            <p th:if="${staffView}">
                 Assigned technician
                 <span th:text="${ticket.assignedTechnician == null ? 'Unassigned' : ticket.assignedTechnician.fullName}"></span>
             </p>

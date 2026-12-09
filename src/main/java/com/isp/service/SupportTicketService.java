@@ -77,13 +77,13 @@ public class SupportTicketService {
     }
 
     public List<User> assignableTechnicians(String email) {
-        requireAdministrator(email);
+        requireStaff(email);
         return users.findAllByRoleAndActiveTrueOrderByFullNameAscIdAsc(TECHNICIAN_ROLE);
     }
 
     @Transactional
     public void assignTechnician(String email, Long id, Long technicianId) {
-        requireAdministrator(email);
+        requireStaff(email);
         SupportTicket ticket = findTicket(id);
         User technician = users.findById(technicianId)
                 .filter(user -> user.isActive() && TECHNICIAN_ROLE.equals(user.getRole()))
