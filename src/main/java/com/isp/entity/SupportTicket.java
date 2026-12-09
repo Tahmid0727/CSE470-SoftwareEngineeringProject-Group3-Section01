@@ -2,6 +2,7 @@ package com.isp.entity;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.Objects;
 
 @Entity
 @Table(name = "support_tickets", indexes = @Index(
@@ -47,6 +48,9 @@ public class SupportTicket {
     @Column(nullable = false, length = 16)
     private TicketPriority priority;
 
+    // A null flag keeps existing customer-selected priorities pending staff review.
+    private Boolean priorityConfirmed;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private TicketStatus status;
@@ -65,19 +69,25 @@ public class SupportTicket {
     }
 
     public SupportTicket(User customer, String subject, String description,
-                         TicketCategory category, TicketPriority priority) {
+                         TicketCategory category) {
         this.customer = customer;
         this.status = TicketStatus.OPEN;
-        updateDetails(subject, description, category, priority);
+        this.priority = TicketPriority.MEDIUM;
+        updateDetails(subject, description, category);
         this.createdAt = updatedAt;
     }
 
     public void updateDetails(String subject, String description,
-                              TicketCategory category, TicketPriority priority) {
+                              TicketCategory category) {
         this.subject = subject.strip();
         this.description = description.strip();
         this.category = category;
-        this.priority = priority;
+        this.updatedAt = Instant.now();
+    }
+
+    public void setStaffPriority(TicketPriority priority) {
+        this.priority = Objects.requireNonNull(priority);
+        this.priorityConfirmed = true;
         this.updatedAt = Instant.now();
     }
 
@@ -87,7 +97,9 @@ public class SupportTicket {
     public String getSubject() { return subject; }
     public String getDescription() { return description; }
     public TicketCategory getCategory() { return category; }
-    public TicketPriority getPriority() { return priority; }
+    public TicketPriority getPriority() {
+        return Boolean.TRUE.equals(priorityConfirmed) ? priority : null;
+    }
     public TicketStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

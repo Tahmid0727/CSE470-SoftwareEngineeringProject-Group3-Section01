@@ -43,14 +43,37 @@ public class SupportTicketService {
 
     @Transactional
     public SupportTicket create(String email, String subject, String description,
-                                TicketCategory category, TicketPriority priority) {
-        return tickets.save(new SupportTicket(customer(email), subject, description, category, priority));
+                                TicketCategory category) {
+        return tickets.save(new SupportTicket(customer(email), subject, description, category));
     }
 
     @Transactional
     public void update(String email, Long id, String subject, String description,
-                       TicketCategory category, TicketPriority priority) {
-        viewEditable(email, id).updateDetails(subject, description, category, priority);
+                       TicketCategory category) {
+        viewEditable(email, id).updateDetails(subject, description, category);
+    }
+
+    public List<SupportTicket> listForStaff(String email) {
+        requireStaff(email);
+        return tickets.findAllByOrderByCreatedAtDescIdDesc();
+    }
+
+    public SupportTicket viewForStaff(String email, Long id) {
+        requireStaff(email);
+        return tickets.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+    }
+
+    @Transactional
+    public void setPriority(String email, Long id, TicketPriority priority) {
+        viewForStaff(email, id).setStaffPriority(priority);
+    }
+
+    private void requireStaff(String email) {
+        users.findByEmail(email)
+                .filter(user -> user.isActive() &&
+                        ("ADMIN".equals(user.getRole()) || "ISP_EMPLOYEE".equals(user.getRole())))
+                .orElseThrow(() -> new AccessDeniedException("An active administrator or ISP employee account is required"));
     }
 
     private User customer(String email) {

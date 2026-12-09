@@ -26,17 +26,12 @@ public class SupportTicketController {
 
     @InitBinder("ticketForm")
     public void bindTicketFields(WebDataBinder binder) {
-        binder.setAllowedFields("subject", "description", "category", "priority");
+        binder.setAllowedFields("subject", "description", "category");
     }
 
     @ModelAttribute("categories")
     public TicketCategory[] categories() {
         return TicketCategory.values();
-    }
-
-    @ModelAttribute("priorities")
-    public TicketPriority[] priorities() {
-        return TicketPriority.values();
     }
 
     @GetMapping
@@ -58,7 +53,7 @@ public class SupportTicketController {
             return "tickets/form";
         }
         SupportTicket ticket = tickets.create(principal.getName(), form.getSubject(),
-                form.getDescription(), form.getCategory(), form.getPriority());
+                form.getDescription(), form.getCategory());
         return "redirect:/tickets/" + ticket.getId();
     }
 
@@ -85,8 +80,30 @@ public class SupportTicketController {
             return "tickets/form";
         }
         tickets.update(principal.getName(), id, form.getSubject(), form.getDescription(),
-                form.getCategory(), form.getPriority());
+                form.getCategory());
         return "redirect:/tickets/" + id;
+    }
+
+    @GetMapping("/manage")
+    public String managementList(Principal principal, Model model) {
+        model.addAttribute("tickets", tickets.listForStaff(principal.getName()));
+        model.addAttribute("staffView", true);
+        return "tickets/list";
+    }
+
+    @GetMapping("/manage/{id}")
+    public String managementDetails(Principal principal, @PathVariable Long id, Model model) {
+        model.addAttribute("ticket", tickets.viewForStaff(principal.getName(), id));
+        model.addAttribute("staffView", true);
+        model.addAttribute("priorities", TicketPriority.values());
+        return "tickets/details";
+    }
+
+    @PostMapping("/manage/{id}/priority")
+    public String setPriority(Principal principal, @PathVariable Long id,
+                              @RequestParam TicketPriority priority) {
+        tickets.setPriority(principal.getName(), id, priority);
+        return "redirect:/tickets/manage/" + id;
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)

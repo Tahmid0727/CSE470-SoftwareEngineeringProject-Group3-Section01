@@ -25,6 +25,7 @@ public class SecurityConfig {
                 .requestMatchers("/login", "/css/**", "/403").permitAll()
 
                 .requestMatchers("/accounts/**").hasRole("ADMIN")
+                .requestMatchers("/tickets/manage", "/tickets/manage/**").hasAnyRole("ADMIN", "ISP_EMPLOYEE")
                 .requestMatchers("/tickets", "/tickets/**").hasRole("CUSTOMER")
 
                 .requestMatchers("/home", "/profile", "/change-password")

@@ -8,7 +8,8 @@
 </head>
 <body>
 <main class="login-card ticket-card">
-    <p><a th:href="@{/tickets}">My support tickets</a></p>
+    <p><a th:href="${staffView} ? @{/tickets/manage} : @{/tickets}"
+          th:text="${staffView == true ? 'Manage tickets' : 'My support tickets'}">Support tickets</a></p>
     <h1 th:text="${ticket.subject}">Ticket subject</h1>
     <dl>
         <dt>Description</dt>
@@ -16,7 +17,7 @@
         <dt>Category</dt>
         <dd th:text="${ticket.category}"></dd>
         <dt>Priority</dt>
-        <dd th:text="${ticket.priority}"></dd>
+        <dd th:text="${ticket.priority ?: 'Pending staff review'}"></dd>
         <dt>Status</dt>
         <dd th:text="${ticket.status}"></dd>
         <dt>Created (UTC)</dt>
@@ -26,7 +27,18 @@
         <dt>Assigned technician</dt>
         <dd th:text="${ticket.assignedTechnician == null ? 'Unassigned' : ticket.assignedTechnician.fullName}"></dd>
     </dl>
-    <p th:if="${ticket.editable}"><a th:href="@{/tickets/{id}/edit(id=${ticket.id})}">Edit ticket</a></p>
+    <p th:if="${staffView != true and ticket.editable}">
+        <a th:href="@{/tickets/{id}/edit(id=${ticket.id})}">Edit ticket</a>
+    </p>
+    <form th:if="${staffView}" method="post" th:action="@{/tickets/manage/{id}/priority(id=${ticket.id})}">
+        <label for="priority">Set priority</label>
+        <select id="priority" name="priority" required>
+            <option value="">Select a priority</option>
+            <option th:each="priority : ${priorities}" th:value="${priority}" th:text="${priority}"
+                    th:selected="${priority == ticket.priority}"></option>
+        </select>
+        <button type="submit">Save priority</button>
+    </form>
 </main>
 </body>
 </html>

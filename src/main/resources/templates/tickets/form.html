@@ -27,13 +27,6 @@
         </select>
         <p class="message error" th:if="${#fields.hasErrors('category')}">Select a valid category.</p>
 
-        <label for="priority">Priority</label>
-        <select th:field="*{priority}" required>
-            <option value="">Select a priority</option>
-            <option th:each="priority : ${priorities}" th:value="${priority}" th:text="${priority}"></option>
-        </select>
-        <p class="message error" th:if="${#fields.hasErrors('priority')}">Select a valid priority.</p>
-
         <button type="submit" th:text="${ticketId == null ? 'Submit ticket' : 'Save changes'}">Save</button>
     </form>
 </main>

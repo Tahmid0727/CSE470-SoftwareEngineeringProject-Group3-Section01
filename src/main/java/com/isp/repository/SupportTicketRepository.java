@@ -9,6 +9,12 @@ import java.util.Optional;
 public interface SupportTicketRepository extends JpaRepository<SupportTicket, Long> {
     List<SupportTicket> findAllByCustomerIdOrderByCreatedAtDescIdDesc(Long customerId);
 
+    List<SupportTicket> findAllByOrderByCreatedAtDescIdDesc();
+
+    @Override
+    @EntityGraph(attributePaths = "assignedTechnician")
+    Optional<SupportTicket> findById(Long id);
+
     @EntityGraph(attributePaths = "assignedTechnician")
     Optional<SupportTicket> findByIdAndCustomerId(Long id, Long customerId);
 }
