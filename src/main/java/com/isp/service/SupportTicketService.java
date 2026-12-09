@@ -3,8 +3,10 @@ package com.isp.service;
 import com.isp.entity.SupportTicket;
 import com.isp.entity.SupportTicket.TicketCategory;
 import com.isp.entity.SupportTicket.TicketPriority;
+import com.isp.entity.SupportTicket.TicketStatus;
 import com.isp.entity.User;
 import com.isp.repository.SupportTicketRepository;
+import com.isp.repository.SupportTicketRepository.TechnicianWorkload;
 import com.isp.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
@@ -16,6 +18,7 @@ import java.util.List;
 @Service
 @Transactional(readOnly = true)
 public class SupportTicketService {
+    private static final String TECHNICIAN_ROLE = "SUPPORT_TECHNICIAN";
     private final SupportTicketRepository tickets;
     private final UserRepository users;
 
@@ -60,6 +63,10 @@ public class SupportTicketService {
 
     public SupportTicket viewForStaff(String email, Long id) {
         requireStaff(email);
+        return findTicket(id);
+    }
+
+    private SupportTicket findTicket(Long id) {
         return tickets.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
     }
@@ -67,6 +74,55 @@ public class SupportTicketService {
     @Transactional
     public void setPriority(String email, Long id, TicketPriority priority) {
         viewForStaff(email, id).setStaffPriority(priority);
+    }
+
+    public List<User> assignableTechnicians(String email) {
+        requireAdministrator(email);
+        return users.findAllByRoleAndActiveTrueOrderByFullNameAscIdAsc(TECHNICIAN_ROLE);
+    }
+
+    @Transactional
+    public void assignTechnician(String email, Long id, Long technicianId) {
+        requireAdministrator(email);
+        SupportTicket ticket = findTicket(id);
+        User technician = users.findById(technicianId)
+                .filter(user -> user.isActive() && TECHNICIAN_ROLE.equals(user.getRole()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Select an active support technician"));
+        ticket.setAssignedTechnician(technician);
+    }
+
+    @Transactional
+    public void removeTechnician(String email, Long id) {
+        requireAdministrator(email);
+        findTicket(id).setAssignedTechnician(null);
+    }
+
+    public List<TechnicianWorkload> technicianWorkload(String email) {
+        requireAdministrator(email);
+        return tickets.findTechnicianWorkload(TECHNICIAN_ROLE, TicketStatus.OPEN,
+                List.of(TicketPriority.HIGH, TicketPriority.CRITICAL));
+    }
+
+    public List<SupportTicket> listForTechnician(String email) {
+        return tickets.findAllByAssignedTechnicianIdOrderByCreatedAtDescIdDesc(technician(email).getId());
+    }
+
+    public SupportTicket viewForTechnician(String email, Long id) {
+        return tickets.findByIdAndAssignedTechnicianId(id, technician(email).getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+    }
+
+    private void requireAdministrator(String email) {
+        users.findByEmail(email)
+                .filter(user -> user.isActive() && "ADMIN".equals(user.getRole()))
+                .orElseThrow(() -> new AccessDeniedException("An active administrator account is required"));
+    }
+
+    private User technician(String email) {
+        return users.findByEmail(email)
+                .filter(user -> user.isActive() && TECHNICIAN_ROLE.equals(user.getRole()))
+                .orElseThrow(() -> new AccessDeniedException("An active support technician account is required"));
     }
 
     private void requireStaff(String email) {

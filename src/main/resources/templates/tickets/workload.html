@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technician workload</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<main class="login-card ticket-card">
+    <p><a th:href="@{/tickets/manage}">Manage tickets</a></p>
+    <h1>Technician workload</h1>
+    <p th:if="${workload.empty}">No active support technicians available.</p>
+    <table th:unless="${workload.empty}">
+        <thead>
+        <tr>
+            <th scope="col">Technician</th>
+            <th scope="col">Open tickets</th>
+            <th scope="col">Open high or critical tickets</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="technician : ${workload}">
+            <th scope="row">
+                <span th:text="${technician.fullName}"></span>
+                (<span th:text="${technician.email}"></span>)
+            </th>
+            <td th:text="${technician.activeCount}"></td>
+            <td th:text="${technician.urgentCount}"></td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

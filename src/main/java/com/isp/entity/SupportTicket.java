@@ -91,6 +91,15 @@ public class SupportTicket {
         this.updatedAt = Instant.now();
     }
 
+    public void setAssignedTechnician(User technician) {
+        Long currentId = assignedTechnician == null ? null : assignedTechnician.getId();
+        Long nextId = technician == null ? null : technician.getId();
+        if (!Objects.equals(currentId, nextId)) {
+            assignedTechnician = technician;
+            updatedAt = Instant.now();
+        }
+    }
+
     public boolean isEditable() { return status == TicketStatus.OPEN; }
     public Long getId() { return id; }
     public User getCustomer() { return customer; }

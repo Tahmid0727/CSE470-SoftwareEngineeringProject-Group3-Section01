@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -85,17 +86,22 @@ public class SupportTicketController {
     }
 
     @GetMapping("/manage")
-    public String managementList(Principal principal, Model model) {
+    public String managementList(Authentication principal, Model model) {
         model.addAttribute("tickets", tickets.listForStaff(principal.getName()));
         model.addAttribute("staffView", true);
+        model.addAttribute("assignmentAdmin", isAdministrator(principal));
         return "tickets/list";
     }
 
     @GetMapping("/manage/{id}")
-    public String managementDetails(Principal principal, @PathVariable Long id, Model model) {
+    public String managementDetails(Authentication principal, @PathVariable Long id, Model model) {
         model.addAttribute("ticket", tickets.viewForStaff(principal.getName(), id));
         model.addAttribute("staffView", true);
         model.addAttribute("priorities", TicketPriority.values());
+        if (isAdministrator(principal)) {
+            model.addAttribute("technicians", tickets.assignableTechnicians(principal.getName()));
+            model.addAttribute("assignmentAdmin", true);
+        }
         return "tickets/details";
     }
 
@@ -104,6 +110,44 @@ public class SupportTicketController {
                               @RequestParam TicketPriority priority) {
         tickets.setPriority(principal.getName(), id, priority);
         return "redirect:/tickets/manage/" + id;
+    }
+
+    @PostMapping("/manage/{id}/assignment")
+    public String assignTechnician(Principal principal, @PathVariable Long id,
+                                   @RequestParam Long technicianId) {
+        tickets.assignTechnician(principal.getName(), id, technicianId);
+        return "redirect:/tickets/manage/" + id;
+    }
+
+    @PostMapping("/manage/{id}/assignment/remove")
+    public String removeTechnician(Principal principal, @PathVariable Long id) {
+        tickets.removeTechnician(principal.getName(), id);
+        return "redirect:/tickets/manage/" + id;
+    }
+
+    @GetMapping("/manage/workload")
+    public String workload(Principal principal, Model model) {
+        model.addAttribute("workload", tickets.technicianWorkload(principal.getName()));
+        return "tickets/workload";
+    }
+
+    @GetMapping("/assigned")
+    public String assignedList(Principal principal, Model model) {
+        model.addAttribute("tickets", tickets.listForTechnician(principal.getName()));
+        model.addAttribute("technicianView", true);
+        return "tickets/list";
+    }
+
+    @GetMapping("/assigned/{id}")
+    public String assignedDetails(Principal principal, @PathVariable Long id, Model model) {
+        model.addAttribute("ticket", tickets.viewForTechnician(principal.getName(), id));
+        model.addAttribute("technicianView", true);
+        return "tickets/details";
+    }
+
+    private boolean isAdministrator(Authentication principal) {
+        return principal.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)

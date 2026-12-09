@@ -8,8 +8,8 @@
 </head>
 <body>
 <main class="login-card ticket-card">
-    <p><a th:href="${staffView} ? @{/tickets/manage} : @{/tickets}"
-          th:text="${staffView == true ? 'Manage tickets' : 'My support tickets'}">Support tickets</a></p>
+    <p><a th:href="${staffView} ? @{/tickets/manage} : (${technicianView} ? @{/tickets/assigned} : @{/tickets})"
+          th:text="${staffView == true ? 'Manage tickets' : (technicianView == true ? 'Assigned tickets' : 'My support tickets')}">Support tickets</a></p>
     <h1 th:text="${ticket.subject}">Ticket subject</h1>
     <dl>
         <dt th:if="${staffView}">Created by</dt>
@@ -32,7 +32,7 @@
         <dt>Assigned technician</dt>
         <dd th:text="${ticket.assignedTechnician == null ? 'Unassigned' : ticket.assignedTechnician.fullName}"></dd>
     </dl>
-    <p th:if="${staffView != true and ticket.editable}">
+    <p th:if="${staffView != true and technicianView != true and ticket.editable}">
         <a th:href="@{/tickets/{id}/edit(id=${ticket.id})}">Edit ticket</a>
     </p>
     <form th:if="${staffView}" method="post" th:action="@{/tickets/manage/{id}/priority(id=${ticket.id})}">
@@ -44,6 +44,24 @@
         </select>
         <button type="submit">Save priority</button>
     </form>
+    <section th:if="${assignmentAdmin}">
+        <form th:unless="${technicians.empty}" method="post"
+              th:action="@{/tickets/manage/{id}/assignment(id=${ticket.id})}">
+            <label for="technicianId">Assign technician</label>
+            <select id="technicianId" name="technicianId" required>
+                <option value="">Select a technician</option>
+                <option th:each="technician : ${technicians}" th:value="${technician.id}"
+                        th:text="|${technician.fullName} (${technician.email})|"
+                        th:selected="${ticket.assignedTechnician != null and technician.id == ticket.assignedTechnician.id}"></option>
+            </select>
+            <button type="submit">Save assignment</button>
+        </form>
+        <p th:if="${technicians.empty}">No active support technicians available.</p>
+        <form th:if="${ticket.assignedTechnician != null}" method="post"
+              th:action="@{/tickets/manage/{id}/assignment/remove(id=${ticket.id})}">
+            <button type="submit">Remove assignment</button>
+        </form>
+    </section>
 </main>
 </body>
 </html>

@@ -16,6 +16,8 @@ public class PageController {
     public String home(Authentication authentication, Model model) {
         model.addAttribute("showTickets", authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_CUSTOMER".equals(authority.getAuthority())));
+        model.addAttribute("showAssignedTickets", authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_SUPPORT_TECHNICIAN".equals(authority.getAuthority())));
         model.addAttribute("manageTickets", authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority())
                         || "ROLE_ISP_EMPLOYEE".equals(authority.getAuthority())));

@@ -27,6 +27,7 @@
 </a>
     <a class="dashboard-button" th:if="${showTickets}" th:href="@{/tickets}">My support tickets</a>
     <a class="dashboard-button" th:if="${manageTickets}" th:href="@{/tickets/manage}">Manage tickets</a>
+    <a class="dashboard-button" th:if="${showAssignedTickets}" th:href="@{/tickets/assigned}">Assigned tickets</a>
     <form th:action="@{/logout}" method="post">
         <button type="submit">Log out</button>
     </form>
