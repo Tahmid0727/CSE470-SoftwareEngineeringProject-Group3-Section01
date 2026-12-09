@@ -12,6 +12,11 @@
           th:text="${staffView == true ? 'Manage tickets' : 'My support tickets'}">Support tickets</a></p>
     <h1 th:text="${ticket.subject}">Ticket subject</h1>
     <dl>
+        <dt th:if="${staffView}">Created by</dt>
+        <dd th:if="${staffView}">
+            <span th:text="${ticket.customer.fullName}"></span>
+            (<span th:text="${ticket.customer.email}"></span>)
+        </dd>
         <dt>Description</dt>
         <dd class="ticket-description" th:text="${ticket.description}"></dd>
         <dt>Category</dt>
