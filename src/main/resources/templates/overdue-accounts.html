@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin - Overdue &amp; Service Suspension (F17)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container py-4">
+    <div th:if="${statusMessage}" class="alert alert-success" th:text="${statusMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <!-- Header & Overdue Scan Action -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="mb-0">Late Payment &amp; Service Suspension Management (F17 - Admin)</h3>
+            <small class="text-muted">Scan past-due invoices and suspend or reconnect customer internet service.</small>
+        </div>
+        <form th:action="@{/admin/overdue/scan}" method="post">
+            <button type="submit" class="btn btn-warning fw-semibold">
+                Scan Overdue Invoices
+            </button>
+        </form>
+    </div>
+
+    <!-- Overdue Invoices Table -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Overdue Invoices</h5>
+            <span class="badge bg-light text-dark" th:text="${#lists.size(overdueInvoices)} + ' Overdue'"></span>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Customer</th>
+                    <th>Due Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Quick Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(overdueInvoices)}">
+                    <td colspan="6" class="text-center text-muted py-4">No overdue invoices flagged right now.</td>
+                </tr>
+                <tr th:each="inv : ${overdueInvoices}">
+                    <td th:text="'#' + ${inv.id}"></td>
+                    <td th:text="'Customer #' + ${inv.customerId}"></td>
+                    <td th:text="${inv.dueDate}"></td>
+                    <td class="fw-bold text-danger" th:text="${inv.amount} + ' BDT'"></td>
+                    <td><span class="badge bg-danger" th:text="${inv.status}"></span></td>
+                    <td>
+                        <form th:action="@{/admin/overdue/suspend}" method="post" class="d-inline">
+                            <input type="hidden" name="customerId" th:value="${inv.customerId}">
+                            <input type="hidden" name="reason" th:value="'Overdue Invoice #' + ${inv.id}">
+                            <button type="submit" class="btn btn-sm btn-danger">Suspend Customer</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Customer Service Connections Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Customer Internet Connections</h5>
+            <span class="badge bg-secondary" th:text="${#lists.size(connections)} + ' Accounts'"></span>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-striped mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Connection #</th>
+                    <th>Customer</th>
+                    <th>Status</th>
+                    <th>Admin Controls</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(connections)}">
+                    <td colspan="4" class="text-center text-muted py-4">
+                        No connection records yet. Use the manual controls below or suspend an overdue customer above.
+                    </td>
+                </tr>
+                <tr th:each="conn : ${connections}">
+                    <td th:text="'#' + ${conn.id}"></td>
+                    <td th:text="'Customer #' + ${conn.customerId}"></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${conn.status == 'SUSPENDED'} ? 'bg-danger' : 'bg-success'"
+                              th:text="${conn.status}"></span>
+                    </td>
+                    <td class="d-flex gap-2">
+                        <form th:if="${conn.status != 'SUSPENDED'}" th:action="@{/admin/overdue/suspend}" method="post">
+                            <input type="hidden" name="customerId" th:value="${conn.customerId}">
+                            <input type="hidden" name="reason" value="Overdue Payment">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Suspend</button>
+                        </form>
+                        <form th:if="${conn.status == 'SUSPENDED'}" th:action="@{/admin/overdue/reconnect}" method="post">
+                            <input type="hidden" name="customerId" th:value="${conn.customerId}">
+                            <button type="submit" class="btn btn-sm btn-success">Reconnect</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Manual Suspend / Reconnect Bar for Testing Any Customer ID -->
+        <div class="card-footer bg-white">
+            <form th:action="@{/admin/overdue/suspend}" method="post" class="row g-2 align-items-center">
+                <div class="col-auto">
+                    <span class="small fw-semibold text-muted">Manual Connection Action:</span>
+                </div>
+                <div class="col-auto">
+                    <input type="number" name="customerId" class="form-control form-control-sm" value="1" placeholder="Customer ID" required>
+                </div>
+                <div class="col-auto">
+                    <input type="text" name="reason" class="form-control form-control-sm" value="Overdue Payment" placeholder="Reason">
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-sm btn-danger">Suspend</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

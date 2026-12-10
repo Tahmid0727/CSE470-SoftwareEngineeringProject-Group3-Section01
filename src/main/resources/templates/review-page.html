@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Customer Service Reviews & Ratings</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 25px; background: #f1f5f9; }
+        .wrapper { max-width: 1000px; margin: auto; }
+        .card { background: white; padding: 22px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+        .alert-info { background: #dcfce7; color: #166534; padding: 12px; border-radius: 6px; margin-bottom: 16px; border: 1px solid #86efac; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; color: #334155; font-size: 14px; }
+        input, select, textarea { display: block; width: 100%; max-width: 500px; padding: 9px; margin-bottom: 14px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box; }
+        button { padding: 8px 14px; background: #2563eb; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 13px; }
+        .review-box { border-bottom: 1px solid #e2e8f0; padding: 14px 0; }
+        .stars { color: #d97706; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: topNav}"></div>
+
+<div class="wrapper">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:15px;">
+        <h2 style="margin:0; color:#1e293b;">ISP Service Reviews & Ratings</h2>
+        <div style="background:white; padding:10px 18px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.06);">
+            Average Rating: <strong style="color:#d97706; font-size:18px;" th:text="${averageRating} + ' / 5 ★'"></strong>
+            (<span th:text="${totalApproved}"></span> published)
+        </div>
+    </div>
+
+    <div th:if="${statusMessage}" class="alert-info" th:text="${statusMessage}"></div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Submit Your Service Review</h3>
+        <form th:action="@{/reviews/submit}" method="post">
+            <label>Customer ID</label>
+            <input type="number" name="customerId" value="1" min="1" required/>
+
+            <label>Internet Package</label>
+            <input type="text" name="packageName" placeholder="e.g., 50 Mbps Fiber Home" required/>
+
+            <label>Rating</label>
+            <select name="rating" required>
+                <option value="5">5 - Excellent</option>
+                <option value="4">4 - Good</option>
+                <option value="3">3 - Average</option>
+                <option value="2">2 - Poor</option>
+                <option value="1">1 - Very Poor</option>
+            </select>
+
+            <label>Review Comment</label>
+            <textarea name="comment" rows="3" placeholder="Share your internet speed & service experience..." required></textarea>
+
+            <button type="submit" style="background:#16a34a;">Submit Review</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Customer Reviews & Admin Moderation</h3>
+        <div th:each="rev : ${reviews}" class="review-box">
+            <div>
+                <a th:href="@{'/billing/customer/' + ${rev.customerId}}" style="font-weight:bold;" th:text="'Customer #' + ${rev.customerId}"></a> |
+                <span th:text="${rev.packageName}"></span> |
+                <span class="stars" th:text="${rev.rating} + ' / 5 ★'"></span>
+                <span th:if="${!rev.approved}" style="color:#dc2626; font-weight:bold;"> [Hidden by Moderator]</span>
+            </div>
+            <p style="margin:8px 0; color:#334155;" th:text="${rev.comment}"></p>
+            <form th:action="@{'/reviews/moderate/' + ${rev.id}}" method="post" style="display:inline;">
+                <button type="submit" style="background:#475569;">Toggle Visibility</button>
+            </form>
+            <form th:action="@{'/reviews/delete/' + ${rev.id}}" method="post" style="display:inline;">
+                <button type="submit" style="background:#dc2626;">Delete</button>
+            </form>
+        </div>
+        <p th:if="${#lists.isEmpty(reviews)}" style="color:#64748b;">No customer reviews submitted yet.</p>
+    </div>
+</div>
+
+</body>
+</html>

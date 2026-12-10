@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Billing &amp; Invoices</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container py-4">
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+    <div th:if="${connection != null and connection.status == 'SUSPENDED'}"
+         class="alert alert-danger border-danger shadow-sm d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="alert-heading mb-1">Internet Service Suspended</h5>
+            <p class="mb-0">
+                Your internet connection is currently suspended due to an overdue invoice.
+                Pay your unpaid invoice below to automatically restore your connection.
+            </p>
+        </div>
+        <span class="badge bg-danger fs-6">SUSPENDED</span>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="mb-0" th:text="${isAdmin} ? 'Customer #' + ${customerId} + ' Billing Ledger (Admin View)' : 'My Billing &amp; Invoices'"></h3>
+            <small class="text-muted" th:text="'Account ID: Customer #' + ${customerId}"></small>
+        </div>
+        <div th:if="${isAdmin}">
+            <a th:href="@{/admin/invoices}" class="btn btn-outline-dark btn-sm">&larr; Back to All Invoices</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <span class="text-muted small">Outstanding Balance</span>
+                    <h3 class="text-danger mb-0" th:text="${outstandingBalance} + ' BDT'">0 BDT</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <span class="text-muted small">Connection Status</span>
+                    <h4 class="mb-0"
+                        th:classappend="${connection != null and connection.status == 'SUSPENDED'} ? 'text-danger' : 'text-success'"
+                        th:text="${connection != null ? connection.status : 'ACTIVE'}">
+                        ACTIVE
+                    </h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <span class="text-muted small">Total Invoices</span>
+                    <h3 class="mb-0" th:text="${invoices != null ? #lists.size(invoices) : 0}">0</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Invoices</h5>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Billing Period</th>
+                    <th>Due Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${invoices == null or #lists.isEmpty(invoices)}">
+                    <td colspan="6" class="text-center text-muted py-4">No invoices found for your account.</td>
+                </tr>
+                <tr th:each="inv : ${invoices}">
+                    <td th:text="'#' + ${inv.id}"></td>
+                    <td th:text="${inv.billingPeriodStart} + ' to ' + ${inv.billingPeriodEnd}"></td>
+                    <td th:text="${inv.dueDate}"></td>
+                    <td class="fw-bold" th:text="${inv.amount} + ' BDT'"></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${inv.status.name() == 'PAID'} ? 'bg-success' : (${inv.status.name() == 'OVERDUE'} ? 'bg-danger' : 'bg-warning text-dark')"
+                              th:text="${inv.status}"></span>
+                    </td>
+                    <td class="d-flex gap-2">
+                        <a th:href="@{/invoices/{id}(id=${inv.id})}" class="btn btn-sm btn-outline-secondary">Details</a>
+                        <a th:if="${inv.status.name() != 'PAID'}"
+                           th:href="@{/payment/{id}(id=${inv.id})}"
+                           class="btn btn-sm btn-primary">Pay Now</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Payment History</h5>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-striped mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Payment #</th>
+                    <th>Invoice #</th>
+                    <th>Method</th>
+                    <th>Amount Paid</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${payments == null or #lists.isEmpty(payments)}">
+                    <td colspan="6" class="text-center text-muted py-4">No payment records yet.</td>
+                </tr>
+                <tr th:each="pay : ${payments}">
+                    <td th:text="'#' + ${pay.id}"></td>
+                    <td th:text="${pay.invoice != null ? '#' + pay.invoice.id : '—'}"></td>
+                    <td th:text="${pay.paymentMethod}"></td>
+                    <td class="fw-semibold" th:text="${pay.amount} + ' BDT'"></td>
+                    <td th:text="${pay.paymentDate}"></td>
+                    <td><span class="badge bg-success" th:text="${pay.status}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

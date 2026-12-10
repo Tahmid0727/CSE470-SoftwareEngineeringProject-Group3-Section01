@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Generate Invoice | Billing System</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f1f5f9; margin: 0; padding: 25px; }
+        .container { max-width: 650px; margin: 0 auto 25px auto; background: white; padding: 28px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .wide-container { max-width: 1000px; margin: auto; background: white; padding: 28px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h1, h2 { color: #1e293b; margin-top: 0; }
+        label { display: block; margin-top: 15px; font-weight: bold; color: #334155; }
+        input { width: 100%; padding: 10px; margin-top: 6px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 6px; }
+        .btn-primary { width: 100%; margin-top: 22px; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-sm { padding: 6px 10px; border-radius: 5px; text-decoration: none; color: white; font-size: 13px; display: inline-block; margin-right: 4px; }
+        .alert-success { background: #dcfce7; color: #166534; padding: 12px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #86efac; }
+        .alert-error { background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #fca5a5; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { padding: 10px; border: 1px solid #e2e8f0; text-align: left; font-size: 14px; }
+        th { background: #1e293b; color: white; }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: topNav}"></div>
+
+<div class="container">
+    <h1>Automated Billing & Invoice Generation</h1>
+
+    <div th:if="${successMessage}" class="alert-success">
+        <p style="margin:0 0 10px 0;" th:text="${successMessage}"></p>
+        <a th:if="${createdInvoiceId}" th:href="@{'/invoices/' + ${createdInvoiceId}}" class="btn-sm" style="background:#0f172a;">View Invoice Details</a>
+        <a th:if="${createdInvoiceId}" th:href="@{'/payment/' + ${createdInvoiceId}}" class="btn-sm" style="background:#16a34a;">Pay Invoice Now</a>
+        <a th:if="${createdCustomerId}" th:href="@{'/billing/customer/' + ${createdCustomerId}}" class="btn-sm" style="background:#2563eb;">Customer Billing Page</a>
+    </div>
+
+    <div th:if="${errorMessage}" class="alert-error" th:text="${errorMessage}"></div>
+
+    <form th:action="@{/invoices/generate}" method="post">
+        <label>Customer ID</label>
+        <input type="number" name="customerId" value="1" required min="1">
+
+        <label>Subscription ID</label>
+        <input type="number" name="subscriptionId" value="1" required min="1">
+
+        <label>Invoice Amount (BDT)</label>
+        <input type="number" name="amount" placeholder="e.g., 1500.00" required min="0.01" step="0.01">
+
+        <label>Billing Period Start</label>
+        <input type="date" name="billingPeriodStart" required>
+
+        <label>Billing Period End</label>
+        <input type="date" name="billingPeriodEnd" required>
+
+        <button type="submit" class="btn-primary">Generate Invoice</button>
+    </form>
+</div>
+
+<div class="wide-container">
+    <h2>All Generated Invoices</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Invoice ID</th>
+                <th>Customer ID</th>
+                <th>Subscription ID</th>
+                <th>Billing Period</th>
+                <th>Due Date</th>
+                <th>Amount (BDT)</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="inv : ${recentInvoices}">
+                <td th:text="${inv.id}"></td>
+                <td>
+                    <a th:href="@{'/billing/customer/' + ${inv.customerId}}" th:text="'Customer #' + ${inv.customerId}"></a>
+                </td>
+                <td th:text="${inv.subscriptionId}"></td>
+                <td th:text="${inv.billingPeriodStart + ' to ' + inv.billingPeriodEnd}"></td>
+                <td th:text="${inv.dueDate}"></td>
+                <td th:text="${inv.amount}"></td>
+                <td th:text="${inv.status}" style="font-weight:bold;"></td>
+                <td>
+                    <a th:href="@{'/invoices/' + ${inv.id}}" class="btn-sm" style="background:#475569;">Details</a>
+                    <a th:if="${inv.status.name() != 'PAID'}" th:href="@{'/payment/' + ${inv.id}}" class="btn-sm" style="background:#16a34a;">Pay</a>
+                    <a th:href="@{'/payment-history/' + ${inv.id}}" class="btn-sm" style="background:#2563eb;">History</a>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(recentInvoices)}">
+                <td colspan="8">No invoices generated yet.</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+</body>
+</html>

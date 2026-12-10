@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Referrals &amp; Discounts (F18)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container py-4">
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="mb-0">My Referrals &amp; Promotional Discounts</h3>
+            <small class="text-muted" th:text="'Account ID: Customer #' + ${customerId}"></small>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- Invite a Friend Card -->
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Refer a Friend &amp; Earn 300 BDT</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">
+                        Invite a friend to join our ISP. Once an administrator verifies their signup, a <strong>300 BDT</strong> discount voucher is added to your account.
+                    </p>
+                    <form th:action="@{/referrals/create}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Friend's Email Address</label>
+                            <input type="email" name="referredEmail" class="form-control"
+                                   placeholder="friend@example.com" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Generate Referral Invite</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Redeem Earned Discount Card -->
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Redeem My Discount Vouchers</h5>
+                </div>
+                <div class="card-body">
+                    <div th:if="${#lists.isEmpty(discounts)}" class="text-muted py-3">
+                        No unused discount codes available right now.
+                    </div>
+
+                    <form th:if="${!#lists.isEmpty(discounts)}" th:action="@{/referrals/redeem}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Select Available Discount</label>
+                            <select name="discountId" class="form-select" required>
+                                <option th:each="disc : ${discounts}"
+                                        th:value="${disc.id}"
+                                        th:text="${disc.promoCode} + ' — ' + ${disc.discountAmount} + ' BDT OFF'">
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Apply to My Unpaid Invoice</label>
+                            <select name="invoiceId" class="form-select" required>
+                                <option th:if="${#lists.isEmpty(unpaidInvoices)}" value="" disabled selected>
+                                    No unpaid invoices available
+                                </option>
+                                <option th:each="inv : ${unpaidInvoices}"
+                                        th:value="${inv.id}"
+                                        th:text="'Invoice #' + ${inv.id} + ' (' + ${inv.amount} + ' BDT - ' + ${inv.status} + ')'">
+                                </option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100"
+                                th:disabled="${#lists.isEmpty(unpaidInvoices)}">
+                            Apply Discount to Invoice
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Referral History Table -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">My Referral History</h5>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Referral #</th>
+                    <th>Referred Email</th>
+                    <th>Referral Code</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(referrals)}">
+                    <td colspan="4" class="text-center text-muted py-4">You haven't referred anyone yet.</td>
+                </tr>
+                <tr th:each="ref : ${referrals}">
+                    <td th:text="'#' + ${ref.id}"></td>
+                    <td th:text="${ref.referredEmail}"></td>
+                    <td><code th:text="${ref.referralCode}"></code></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${ref.status == 'COMPLETED'} ? 'bg-success' : 'bg-warning text-dark'"
+                              th:text="${ref.status == 'COMPLETED'} ? 'VERIFIED (300 BDT GRANTED)' : 'PENDING ADMIN VERIFICATION'">
+                        </span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="${isAdmin} ? @{/admin/overdue} : @{/billing/my}">
+            ISP Billing &amp; CX
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#ispNavbar">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="ispNavbar">
+            <!-- CUSTOMER NAVIGATION -->
+            <ul class="navbar-nav me-auto" th:if="${!isAdmin}">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/billing/my}">My Billing &amp; Invoices (F14/F16)</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/billing/my/history}">Payment History (F15/F16)</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/referrals/my}">My Referrals &amp; Discounts (F18)</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/reviews}">Service Reviews (F19)</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/employee-ratings}">Rate Technician (F20)</a>
+                </li>
+            </ul>
+
+            <!-- ADMINISTRATOR NAVIGATION -->
+            <ul class="navbar-nav me-auto" th:if="${isAdmin}">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/admin/invoices}">Invoices &amp; Billing (F14)</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/admin/overdue}">Overdue &amp; Suspension (F17)</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/admin/referrals}">Verify Referrals (F18)</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/admin/reviews}">Moderate Reviews (F19)</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/admin/employee-ratings}">Technician Ratings (F20)</a>
+                </li>
+            </ul>
+
+            <!-- ACTIVE USER BADGE & QUICK ROLE SWITCHER -->
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge"
+                      th:classappend="${isAdmin} ? 'bg-danger' : 'bg-info text-dark'"
+                      th:text="${currentUserName}">
+                    Customer #1
+                </span>
+
+                <form th:action="@{/switch-role}" method="post" class="d-flex gap-1">
+                    <button type="submit" name="role" value="CUSTOMER"
+                            class="btn btn-sm"
+                            th:classappend="${!isAdmin and currentCustomerId == 1} ? 'btn-light' : 'btn-outline-light'"
+                            onclick="this.form.customerId.value='1'">
+                        Cust #1
+                    </button>
+                    <button type="submit" name="role" value="CUSTOMER"
+                            class="btn btn-sm"
+                            th:classappend="${!isAdmin and currentCustomerId == 2} ? 'btn-light' : 'btn-outline-light'"
+                            onclick="this.form.customerId.value='2'">
+                        Cust #2
+                    </button>
+                    <button type="submit" name="role" value="ADMIN"
+                            class="btn btn-sm"
+                            th:classappend="${isAdmin} ? 'btn-warning' : 'btn-outline-warning'">
+                        Admin
+                    </button>
+                    <input type="hidden" name="customerId" value="1">
+                </form>
+
+                <a th:href="@{/login}" class="btn btn-sm btn-outline-secondary text-white">Login</a>
+            </div>
+        </div>
+    </div>
+</nav>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
