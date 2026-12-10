@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SupportTicketRepository extends JpaRepository<SupportTicket, Long> {
+    long countByStatus(TicketStatus status);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select ticket from SupportTicket ticket where ticket.id = :id")
     Optional<SupportTicket> findByIdForComment(@Param("id") Long id);

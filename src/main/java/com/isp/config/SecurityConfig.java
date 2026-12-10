@@ -1,4 +1,3 @@
-
 package com.isp.config;
 
 import com.isp.service.CustomUserDetailsService;
@@ -32,6 +31,8 @@ public class SecurityConfig {
                 .requestMatchers("/tickets/assigned", "/tickets/assigned/**").hasRole("SUPPORT_TECHNICIAN")
                 .requestMatchers("/tickets/manage", "/tickets/manage/**").hasAnyRole("ADMIN", "ISP_EMPLOYEE")
                 .requestMatchers("/tickets", "/tickets/**").hasRole("CUSTOMER")
+
+                .requestMatchers("/admin/dashboard").hasRole("ADMIN")
 
                 .requestMatchers("/home", "/profile", "/change-password")
                 .hasAnyRole("ADMIN", "ISP_EMPLOYEE", "SUPPORT_TECHNICIAN", "CUSTOMER")
