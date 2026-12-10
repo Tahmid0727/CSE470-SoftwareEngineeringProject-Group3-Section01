@@ -4,7 +4,9 @@ import com.isp.entity.SupportTicket;
 import com.isp.entity.SupportTicket.TicketCategory;
 import com.isp.entity.SupportTicket.TicketPriority;
 import com.isp.entity.SupportTicket.TicketStatus;
+import com.isp.entity.TicketComment;
 import com.isp.service.SupportTicketService;
+import com.isp.service.SupportTicketService.TicketDetails;
 import jakarta.validation.Valid;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -61,7 +63,7 @@ public class SupportTicketController {
 
     @GetMapping("/{id}")
     public String details(Principal principal, @PathVariable Long id, Model model) {
-        model.addAttribute("ticket", tickets.view(principal.getName(), id));
+        addTicketDetails(principal, id, model);
         return "tickets/details";
     }
 
@@ -96,9 +98,8 @@ public class SupportTicketController {
 
     @GetMapping("/manage/{id}")
     public String managementDetails(Authentication principal, @PathVariable Long id, Model model) {
-        SupportTicket ticket = tickets.viewForStaff(principal.getName(), id);
+        SupportTicket ticket = addTicketDetails(principal, id, model);
         boolean administrator = isAdministrator(principal);
-        model.addAttribute("ticket", ticket);
         model.addAttribute("staffView", true);
         model.addAttribute("priorities", TicketPriority.values());
         model.addAttribute("technicians", tickets.assignableTechnicians(principal.getName()));
@@ -144,8 +145,7 @@ public class SupportTicketController {
 
     @GetMapping("/assigned/{id}")
     public String assignedDetails(Principal principal, @PathVariable Long id, Model model) {
-        SupportTicket ticket = tickets.viewForTechnician(principal.getName(), id);
-        model.addAttribute("ticket", ticket);
+        SupportTicket ticket = addTicketDetails(principal, id, model);
         model.addAttribute("technicianView", true);
         model.addAttribute("statusOptions", ticket.allowedStatusTransitions(false));
         return "tickets/details";
@@ -157,6 +157,33 @@ public class SupportTicketController {
                                       @RequestParam(required = false) String resolution) {
         tickets.updateStatusAsAdministrator(principal.getName(), id, status, resolution);
         return "redirect:/tickets/manage/" + id;
+    }
+
+    @PostMapping("/{id}/comments")
+    public String addCustomerComment(Principal principal, @PathVariable Long id, @RequestParam String text) {
+        tickets.addComment(principal.getName(), id, text);
+        return "redirect:/tickets/" + id + "#comments";
+    }
+
+    @PostMapping("/assigned/{id}/comments")
+    public String addTechnicianComment(Principal principal, @PathVariable Long id, @RequestParam String text) {
+        tickets.addComment(principal.getName(), id, text);
+        return "redirect:/tickets/assigned/" + id + "#comments";
+    }
+
+    @PostMapping("/manage/{id}/comments")
+    public String addAdministratorComment(Principal principal, @PathVariable Long id, @RequestParam String text) {
+        tickets.addComment(principal.getName(), id, text);
+        return "redirect:/tickets/manage/" + id + "#comments";
+    }
+
+    private SupportTicket addTicketDetails(Principal principal, Long id, Model model) {
+        TicketDetails details = tickets.details(principal.getName(), id);
+        model.addAttribute("ticket", details.ticket());
+        model.addAttribute("comments", details.comments());
+        model.addAttribute("canComment", details.canComment());
+        model.addAttribute("commentMaxLength", TicketComment.TEXT_MAX_LENGTH);
+        return details.ticket();
     }
 
     @PostMapping("/assigned/{id}/status")

@@ -82,6 +82,25 @@
             <button type="submit">Remove assignment</button>
         </form>
     </section>
+    <section id="comments" th:if="${comments != null}">
+        <h2>Comments</h2>
+        <p th:if="${comments.empty}">No comments yet.</p>
+        <article th:each="comment : ${comments}">
+            <p>
+                <strong th:text="${comment.author.fullName}"></strong>
+                <time th:datetime="${comment.createdAt}" th:text="${comment.createdAt}"></time>
+                (UTC)
+            </p>
+            <p class="ticket-description" th:text="${comment.text}"></p>
+        </article>
+        <form th:if="${canComment}" method="post"
+              th:action="${staffView} ? @{/tickets/manage/{id}/comments(id=${ticket.id})} : (${technicianView} ? @{/tickets/assigned/{id}/comments(id=${ticket.id})} : @{/tickets/{id}/comments(id=${ticket.id})})">
+            <label for="comment-text">Add a comment</label>
+            <textarea id="comment-text" name="text" rows="4" th:maxlength="${commentMaxLength}" required></textarea>
+            <button type="submit">Post comment</button>
+        </form>
+        <p th:unless="${canComment}">Comments are closed for this ticket.</p>
+    </section>
 </main>
 </body>
 </html>

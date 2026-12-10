@@ -109,6 +109,10 @@ public class SupportTicket {
 
     public boolean isEditable() { return status == TicketStatus.OPEN; }
 
+    public boolean isCommunicationAllowed() {
+        return status != TicketStatus.CLOSED;
+    }
+
     public List<TicketStatus> allowedStatusTransitions(boolean administrator) {
         return switch (status) {
             case OPEN -> administrator

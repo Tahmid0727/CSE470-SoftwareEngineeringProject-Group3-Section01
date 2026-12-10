@@ -4,9 +4,11 @@ import com.isp.entity.SupportTicket;
 import com.isp.entity.SupportTicket.TicketCategory;
 import com.isp.entity.SupportTicket.TicketPriority;
 import com.isp.entity.SupportTicket.TicketStatus;
+import com.isp.entity.TicketComment;
 import com.isp.entity.User;
 import com.isp.repository.SupportTicketRepository;
 import com.isp.repository.SupportTicketRepository.TechnicianWorkload;
+import com.isp.repository.TicketCommentRepository;
 import com.isp.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
@@ -21,10 +23,13 @@ public class SupportTicketService {
     private static final String TECHNICIAN_ROLE = "SUPPORT_TECHNICIAN";
     private final SupportTicketRepository tickets;
     private final UserRepository users;
+    private final TicketCommentRepository comments;
 
-    public SupportTicketService(SupportTicketRepository tickets, UserRepository users) {
+    public SupportTicketService(SupportTicketRepository tickets, UserRepository users,
+                                TicketCommentRepository comments) {
         this.tickets = tickets;
         this.users = users;
+        this.comments = comments;
     }
 
     public List<SupportTicket> list(String email) {
@@ -69,6 +74,57 @@ public class SupportTicketService {
     private SupportTicket findTicket(Long id) {
         return tickets.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+    }
+
+    public TicketDetails details(String email, Long id) {
+        User viewer = activeCommentUser(email);
+        SupportTicket ticket = findTicket(id);
+        verifyTicketAccess(viewer, ticket);
+        if ("ISP_EMPLOYEE".equals(viewer.getRole())) {
+            return new TicketDetails(ticket, null, false);
+        }
+        return new TicketDetails(ticket, comments.findAllByTicketIdOrderByCreatedAtAscIdAsc(id),
+                ticket.isCommunicationAllowed());
+    }
+
+    @Transactional
+    public void addComment(String email, Long id, String text) {
+        User author = activeCommentUser(email);
+        if ("ISP_EMPLOYEE".equals(author.getRole())) {
+            throw new AccessDeniedException("This account cannot add ticket comments");
+        }
+        // Keep assignment and status stable until the comment transaction finishes.
+        SupportTicket ticket = tickets.findByIdForComment(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+        verifyTicketAccess(author, ticket);
+        if (!ticket.isCommunicationAllowed()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Comments are closed for this ticket");
+        }
+        String normalized = text == null ? "" : text.strip();
+        if (normalized.isEmpty() || normalized.length() > TicketComment.TEXT_MAX_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a comment between 1 and 2,000 characters");
+        }
+        comments.save(new TicketComment(ticket, author, normalized));
+    }
+
+    public record TicketDetails(SupportTicket ticket, List<TicketComment> comments, boolean canComment) {}
+
+    private User activeCommentUser(String email) {
+        return users.findByEmail(email).filter(User::isActive)
+                .orElseThrow(() -> new AccessDeniedException("An active account is required"));
+    }
+
+    private void verifyTicketAccess(User viewer, SupportTicket ticket) {
+        boolean allowed = switch (viewer.getRole()) {
+            case "ADMIN", "ISP_EMPLOYEE" -> true;
+            case "CUSTOMER" -> viewer.getId().equals(ticket.getCustomer().getId());
+            case TECHNICIAN_ROLE -> ticket.getAssignedTechnician() != null
+                    && viewer.getId().equals(ticket.getAssignedTechnician().getId());
+            default -> throw new AccessDeniedException("This account cannot access tickets");
+        };
+        if (!allowed) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found");
+        }
     }
 
     @Transactional

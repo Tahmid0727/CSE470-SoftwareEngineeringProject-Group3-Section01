@@ -1,8 +1,10 @@
 package com.isp.repository;
 
 import com.isp.entity.SupportTicket;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import com.isp.entity.SupportTicket.TicketStatus;
@@ -11,6 +13,10 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SupportTicketRepository extends JpaRepository<SupportTicket, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select ticket from SupportTicket ticket where ticket.id = :id")
+    Optional<SupportTicket> findByIdForComment(@Param("id") Long id);
+
     List<SupportTicket> findAllByCustomerIdOrderByCreatedAtDescIdDesc(Long customerId);
 
     @EntityGraph(attributePaths = {"customer", "assignedTechnician"})
