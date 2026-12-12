@@ -213,7 +213,7 @@ public class SupportTicketService {
     }
 
     public List<TechnicianWorkload> technicianWorkload(String email) {
-        requireAdministrator(email);
+        requireStaff(email);
         return tickets.findTechnicianWorkload(TECHNICIAN_ROLE,
                 List.of(TicketStatus.OPEN, TicketStatus.IN_PROGRESS, TicketStatus.ESCALATED),
                 List.of(TicketPriority.HIGH, TicketPriority.CRITICAL));
@@ -234,9 +234,9 @@ public class SupportTicketService {
     }
 
     @Transactional
-    public void updateStatusAsAdministrator(String email, Long id, TicketStatus status, String resolution) {
-        requireAdministrator(email);
-        changeStatus(findTicket(id), status, resolution, true);
+    public void updateStatusAsStaff(String email, Long id, TicketStatus status, String resolution) {
+        User staff = requireStaff(email);
+        changeStatus(findTicket(id), status, resolution, "ADMIN".equals(staff.getRole()));
     }
 
     private void changeStatus(SupportTicket ticket, TicketStatus status, String resolution, boolean administrator) {
@@ -261,8 +261,8 @@ public class SupportTicketService {
                 .orElseThrow(() -> new AccessDeniedException("An active support technician account is required"));
     }
 
-    private void requireStaff(String email) {
-        users.findByEmail(email)
+    private User requireStaff(String email) {
+        return users.findByEmail(email)
                 .filter(user -> user.isActive() &&
                         ("ADMIN".equals(user.getRole()) || "ISP_EMPLOYEE".equals(user.getRole())))
                 .orElseThrow(() -> new AccessDeniedException("An active administrator or ISP employee account is required"));

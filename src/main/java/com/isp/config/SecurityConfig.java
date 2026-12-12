@@ -24,11 +24,9 @@ public class SecurityConfig {
                 .requestMatchers("/login", "/css/**", "/403").permitAll()
 
                 .requestMatchers("/accounts/**").hasRole("ADMIN")
-                .requestMatchers("/tickets/manage/workload",
-                        "/tickets/manage/escalated",
+                .requestMatchers("/tickets/manage/escalated",
                         "/tickets/manage/*/escalation",
                         "/tickets/manage/*/reopening/review",
-                        "/tickets/manage/*/status",
                         "/tickets/manage/*/comments",
                         "/tickets/manage/*/assignment/remove").hasRole("ADMIN")
                 .requestMatchers("/tickets/assigned", "/tickets/assigned/**").hasRole("SUPPORT_TECHNICIAN")

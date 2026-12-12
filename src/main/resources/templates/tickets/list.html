@@ -11,7 +11,7 @@
     <p><a th:href="@{/home}">Home</a></p>
     <h1 th:text="${escalatedView == true ? 'Escalated tickets' : (staffView == true ? 'Manage tickets' : (technicianView == true ? 'Assigned tickets' : 'My support tickets'))}">Support tickets</h1>
     <p th:if="${staffView != true and technicianView != true}"><a th:href="@{/tickets/new}">Create ticket</a></p>
-    <p th:if="${assignmentAdmin}"><a th:href="@{/tickets/manage/workload}">Technician workload</a></p>
+    <p th:if="${staffView == true and escalatedView != true}"><a th:href="@{/tickets/manage/workload}">Technician workload</a></p>
     <p th:if="${assignmentAdmin}"><a th:href="@{/tickets/manage/escalated}">Escalated tickets</a></p>
     <p th:if="${escalatedView}"><a th:href="@{/tickets/manage}">All managed tickets</a></p>
     <p th:if="${tickets.empty}">No support tickets yet.</p>

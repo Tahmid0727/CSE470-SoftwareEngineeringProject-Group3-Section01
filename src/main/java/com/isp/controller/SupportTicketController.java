@@ -104,9 +104,7 @@ public class SupportTicketController {
         model.addAttribute("priorities", TicketPriority.values());
         model.addAttribute("technicians", tickets.assignableTechnicians(principal.getName()));
         model.addAttribute("assignmentAdmin", administrator);
-        if (administrator) {
-            model.addAttribute("statusOptions", ticket.allowedStatusTransitions(true));
-        }
+        model.addAttribute("statusOptions", ticket.allowedStatusTransitions(administrator));
         return "tickets/details";
     }
 
@@ -195,7 +193,7 @@ public class SupportTicketController {
     public String updateManagedStatus(Principal principal, @PathVariable Long id,
                                       @RequestParam TicketStatus status,
                                       @RequestParam(required = false) String resolution) {
-        tickets.updateStatusAsAdministrator(principal.getName(), id, status, resolution);
+        tickets.updateStatusAsStaff(principal.getName(), id, status, resolution);
         return "redirect:/tickets/manage/" + id;
     }
 
