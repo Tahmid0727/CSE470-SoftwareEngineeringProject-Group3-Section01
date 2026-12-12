@@ -14,7 +14,7 @@ public class PageController {
 
     @GetMapping("/home")
     public String home(Authentication authentication, Model model) {
-        model.addAttribute("showAdminDashboard", authentication.getAuthorities().stream()
+        model.addAttribute("isAdmin", authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority())));
         model.addAttribute("showTickets", authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_CUSTOMER".equals(authority.getAuthority())));

@@ -16,7 +16,7 @@
     <p class="subtitle">Welcome to the ISP Management System demo.</p>
     <p>This is a temporary landing page. Your role-based dashboards can be added later.</p>
 
-    <div th:if="${showAdminDashboard}">
+    <div th:if="${isAdmin}">
         <a th:href="@{/admin/dashboard}">
             <button type="button">Admin Dashboard</button>
         </a>
@@ -28,10 +28,12 @@
     </a>
     <br><br>
 
-    <a th:href="@{/accounts}">
-        <button type="button">Manage Accounts</button>
-    </a>
-    <br><br>
+    <div th:if="${isAdmin}">
+        <a th:href="@{/accounts}">
+            <button type="button">Manage Accounts</button>
+        </a>
+        <br><br>
+    </div>
 
     <a th:href="@{/change-password}">
         <button type="button">Change Password</button>
