@@ -82,6 +82,50 @@
             <button type="submit">Remove assignment</button>
         </form>
     </section>
+    <section th:if="${ticket.escalated or ticket.escalatedAt != null or ((technicianView == true or assignmentAdmin == true) and ticket.escalationAllowed)}">
+        <h2>Escalation</h2>
+        <p th:if="${ticket.escalated}">Awaiting higher-level support.</p>
+        <div th:if="${ticket.escalatedAt != null}">
+            <p>
+                Last escalated by <strong th:text="${ticket.escalatedBy.fullName}"></strong>
+                <time th:datetime="${ticket.escalatedAt}" th:text="${ticket.escalatedAt}"></time> (UTC)
+            </p>
+            <p class="ticket-description" th:text="${ticket.escalationReason}"></p>
+        </div>
+        <form th:if="${(technicianView == true or assignmentAdmin == true) and ticket.escalationAllowed}" method="post"
+              th:action="${technicianView} ? @{/tickets/assigned/{id}/escalation(id=${ticket.id})} : @{/tickets/manage/{id}/escalation(id=${ticket.id})}">
+            <label for="escalation-reason">Why is higher-level support needed?</label>
+            <textarea id="escalation-reason" name="reason" rows="3" th:maxlength="${workflowReasonMaxLength}" required></textarea>
+            <button type="submit">Escalate ticket</button>
+        </form>
+    </section>
+    <section th:if="${ticket.reopenState != null or (staffView != true and technicianView != true and ticket.reopenRequestAllowed)}">
+        <h2>Reopening</h2>
+        <div th:if="${ticket.reopenState != null}">
+            <p>
+                <strong th:text="${ticket.reopenState}"></strong>
+                · Requested by <span th:text="${ticket.reopenRequestedBy.fullName}"></span>
+                <time th:datetime="${ticket.reopenRequestedAt}" th:text="${ticket.reopenRequestedAt}"></time> (UTC)
+            </p>
+            <p class="ticket-description" th:text="${ticket.reopenReason}"></p>
+            <p th:if="${ticket.reopenReviewedAt != null}">
+                Reviewed by <span th:text="${ticket.reopenReviewedBy.fullName}"></span>
+                <time th:datetime="${ticket.reopenReviewedAt}" th:text="${ticket.reopenReviewedAt}"></time> (UTC)
+            </p>
+        </div>
+        <form th:if="${staffView != true and technicianView != true and ticket.reopenRequestAllowed}" method="post"
+              th:action="@{/tickets/{id}/reopening(id=${ticket.id})}">
+            <label for="reopen-reason">Why should this ticket be reopened?</label>
+            <textarea id="reopen-reason" name="reason" rows="3" th:maxlength="${workflowReasonMaxLength}" required></textarea>
+            <button type="submit">Request reopening</button>
+        </form>
+        <form th:if="${(technicianView == true or assignmentAdmin == true) and ticket.reopenPending}" method="post"
+              th:action="${technicianView} ? @{/tickets/assigned/{id}/reopening/review(id=${ticket.id})} : @{/tickets/manage/{id}/reopening/review(id=${ticket.id})}">
+            <input type="hidden" name="version" th:value="${ticket.version}">
+            <button type="submit" name="approve" value="true">Approve reopening</button>
+            <button type="submit" name="approve" value="false">Reject reopening</button>
+        </form>
+    </section>
     <section id="comments" th:if="${comments != null}">
         <h2>Comments</h2>
         <p th:if="${comments.empty}">No comments yet.</p>

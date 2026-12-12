@@ -24,6 +24,9 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
     @EntityGraph(attributePaths = {"customer", "assignedTechnician"})
     List<SupportTicket> findAllByOrderByCreatedAtDescIdDesc();
 
+    @EntityGraph(attributePaths = {"customer", "assignedTechnician"})
+    List<SupportTicket> findAllByStatusOrderByCreatedAtDescIdDesc(TicketStatus status);
+
     List<SupportTicket> findAllByAssignedTechnicianIdOrderByCreatedAtDescIdDesc(Long technicianId);
 
     @EntityGraph(attributePaths = "assignedTechnician")
@@ -53,7 +56,8 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
     }
 
     @Override
-    @EntityGraph(attributePaths = {"customer", "assignedTechnician"})
+    @EntityGraph(attributePaths = {"customer", "assignedTechnician", "escalatedBy",
+            "reopenRequestedBy", "reopenReviewedBy"})
     Optional<SupportTicket> findById(Long id);
 
     @EntityGraph(attributePaths = "assignedTechnician")

@@ -3,15 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${staffView == true ? 'Manage tickets' : (technicianView == true ? 'Assigned tickets' : 'My support tickets')}">Support tickets</title>
+    <title th:text="${escalatedView == true ? 'Escalated tickets' : (staffView == true ? 'Manage tickets' : (technicianView == true ? 'Assigned tickets' : 'My support tickets'))}">Support tickets</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 <main class="login-card ticket-card">
     <p><a th:href="@{/home}">Home</a></p>
-    <h1 th:text="${staffView == true ? 'Manage tickets' : (technicianView == true ? 'Assigned tickets' : 'My support tickets')}">Support tickets</h1>
+    <h1 th:text="${escalatedView == true ? 'Escalated tickets' : (staffView == true ? 'Manage tickets' : (technicianView == true ? 'Assigned tickets' : 'My support tickets'))}">Support tickets</h1>
     <p th:if="${staffView != true and technicianView != true}"><a th:href="@{/tickets/new}">Create ticket</a></p>
     <p th:if="${assignmentAdmin}"><a th:href="@{/tickets/manage/workload}">Technician workload</a></p>
+    <p th:if="${assignmentAdmin}"><a th:href="@{/tickets/manage/escalated}">Escalated tickets</a></p>
+    <p th:if="${escalatedView}"><a th:href="@{/tickets/manage}">All managed tickets</a></p>
     <p th:if="${tickets.empty}">No support tickets yet.</p>
     <ul th:unless="${tickets.empty}">
         <li th:each="ticket : ${tickets}">
@@ -26,6 +28,7 @@
                 <span th:text="${ticket.assignedTechnician == null ? 'Unassigned' : ticket.assignedTechnician.fullName}"></span>
             </p>
             <p th:text="|${ticket.status} · ${ticket.category} · ${ticket.priority ?: 'Priority pending'}|"></p>
+            <p th:if="${ticket.reopenPending}">Reopening requested</p>
         </li>
     </ul>
 </main>

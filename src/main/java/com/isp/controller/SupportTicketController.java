@@ -110,6 +110,46 @@ public class SupportTicketController {
         return "tickets/details";
     }
 
+    @GetMapping("/manage/escalated")
+    public String escalatedTickets(Principal principal, Model model) {
+        model.addAttribute("tickets", tickets.listEscalated(principal.getName()));
+        model.addAttribute("staffView", true);
+        model.addAttribute("escalatedView", true);
+        return "tickets/list";
+    }
+
+    @PostMapping("/manage/{id}/escalation")
+    public String escalateManagedTicket(Principal principal, @PathVariable Long id, @RequestParam String reason) {
+        tickets.escalate(principal.getName(), id, reason);
+        return "redirect:/tickets/manage/" + id;
+    }
+
+    @PostMapping("/assigned/{id}/escalation")
+    public String escalateAssignedTicket(Principal principal, @PathVariable Long id, @RequestParam String reason) {
+        tickets.escalate(principal.getName(), id, reason);
+        return "redirect:/tickets/assigned/" + id;
+    }
+
+    @PostMapping("/{id}/reopening")
+    public String requestReopening(Principal principal, @PathVariable Long id, @RequestParam String reason) {
+        tickets.requestReopening(principal.getName(), id, reason);
+        return "redirect:/tickets/" + id;
+    }
+
+    @PostMapping("/manage/{id}/reopening/review")
+    public String reviewManagedReopening(Principal principal, @PathVariable Long id,
+                                         @RequestParam Long version, @RequestParam boolean approve) {
+        tickets.reviewReopening(principal.getName(), id, version, approve);
+        return "redirect:/tickets/manage/" + id;
+    }
+
+    @PostMapping("/assigned/{id}/reopening/review")
+    public String reviewAssignedReopening(Principal principal, @PathVariable Long id,
+                                          @RequestParam Long version, @RequestParam boolean approve) {
+        tickets.reviewReopening(principal.getName(), id, version, approve);
+        return "redirect:/tickets/assigned/" + id;
+    }
+
     @PostMapping("/manage/{id}/priority")
     public String setPriority(Principal principal, @PathVariable Long id,
                               @RequestParam TicketPriority priority) {
@@ -183,6 +223,7 @@ public class SupportTicketController {
         model.addAttribute("comments", details.comments());
         model.addAttribute("canComment", details.canComment());
         model.addAttribute("commentMaxLength", TicketComment.TEXT_MAX_LENGTH);
+        model.addAttribute("workflowReasonMaxLength", SupportTicket.WORKFLOW_REASON_MAX_LENGTH);
         return details.ticket();
     }
 

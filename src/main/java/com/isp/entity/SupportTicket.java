@@ -21,9 +21,14 @@ public class SupportTicket {
         OPEN, RESOLVED, CLOSED, IN_PROGRESS, ESCALATED
     }
 
+    public enum ReopenState {
+        PENDING, APPROVED, REJECTED
+    }
+
     public static final int SUBJECT_MAX_LENGTH = 150;
     public static final int DESCRIPTION_MAX_LENGTH = 4000;
     public static final int RESOLUTION_MAX_LENGTH = 4000;
+    public static final int WORKFLOW_REASON_MAX_LENGTH = 2000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -67,6 +72,33 @@ public class SupportTicket {
     private String resolutionDescription;
 
     private Instant resolvedAt;
+
+    @Column(length = WORKFLOW_REASON_MAX_LENGTH)
+    private String escalationReason;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "escalated_by_id")
+    private User escalatedBy;
+
+    private Instant escalatedAt;
+
+    @Enumerated(EnumType.STRING)
+    private ReopenState reopenState;
+
+    @Column(length = WORKFLOW_REASON_MAX_LENGTH)
+    private String reopenReason;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reopen_requested_by_id")
+    private User reopenRequestedBy;
+
+    private Instant reopenRequestedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reopen_reviewed_by_id")
+    private User reopenReviewedBy;
+
+    private Instant reopenReviewedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "assigned_technician_id")
@@ -113,14 +145,63 @@ public class SupportTicket {
         return status != TicketStatus.CLOSED;
     }
 
+    public boolean isEscalated() {
+        return status == TicketStatus.ESCALATED;
+    }
+
+    public boolean isEscalationAllowed() {
+        return status == TicketStatus.OPEN || status == TicketStatus.IN_PROGRESS;
+    }
+
+    public boolean isReopenRequestAllowed() {
+        return status == TicketStatus.RESOLVED && !isReopenPending();
+    }
+
+    public boolean isReopenPending() {
+        return reopenState == ReopenState.PENDING;
+    }
+
+    public void escalate(User actor, String reason) {
+        Instant now = Instant.now();
+        status = TicketStatus.ESCALATED;
+        escalationReason = reason;
+        escalatedBy = actor;
+        escalatedAt = now;
+        updatedAt = now;
+    }
+
+    public void requestReopening(User requester, String reason) {
+        Instant now = Instant.now();
+        reopenState = ReopenState.PENDING;
+        reopenReason = reason;
+        reopenRequestedBy = requester;
+        reopenRequestedAt = now;
+        reopenReviewedBy = null;
+        reopenReviewedAt = null;
+        updatedAt = now;
+    }
+
+    public void reviewReopening(User reviewer, boolean approved) {
+        Instant now = Instant.now();
+        reopenState = approved ? ReopenState.APPROVED : ReopenState.REJECTED;
+        reopenReviewedBy = reviewer;
+        reopenReviewedAt = now;
+        if (approved) {
+            status = TicketStatus.IN_PROGRESS;
+            resolutionDescription = null;
+            resolvedAt = null;
+        }
+        updatedAt = now;
+    }
+
     public List<TicketStatus> allowedStatusTransitions(boolean administrator) {
         return switch (status) {
             case OPEN -> administrator
-                    ? List.of(TicketStatus.IN_PROGRESS, TicketStatus.ESCALATED, TicketStatus.RESOLVED)
-                    : List.of(TicketStatus.IN_PROGRESS, TicketStatus.ESCALATED);
-            case IN_PROGRESS -> List.of(TicketStatus.RESOLVED, TicketStatus.ESCALATED);
+                    ? List.of(TicketStatus.IN_PROGRESS, TicketStatus.RESOLVED)
+                    : List.of(TicketStatus.IN_PROGRESS);
+            case IN_PROGRESS -> List.of(TicketStatus.RESOLVED);
             case ESCALATED -> administrator ? List.of(TicketStatus.IN_PROGRESS) : List.of();
-            case RESOLVED -> administrator ? List.of(TicketStatus.CLOSED) : List.of();
+            case RESOLVED -> administrator && !isReopenPending() ? List.of(TicketStatus.CLOSED) : List.of();
             case CLOSED -> List.of();
         };
     }
@@ -146,6 +227,16 @@ public class SupportTicket {
         updatedAt = now;
     }
     public Long getId() { return id; }
+    public Long getVersion() { return version; }
+    public String getEscalationReason() { return escalationReason; }
+    public User getEscalatedBy() { return escalatedBy; }
+    public Instant getEscalatedAt() { return escalatedAt; }
+    public ReopenState getReopenState() { return reopenState; }
+    public String getReopenReason() { return reopenReason; }
+    public User getReopenRequestedBy() { return reopenRequestedBy; }
+    public Instant getReopenRequestedAt() { return reopenRequestedAt; }
+    public User getReopenReviewedBy() { return reopenReviewedBy; }
+    public Instant getReopenReviewedAt() { return reopenReviewedAt; }
     public User getCustomer() { return customer; }
     public String getSubject() { return subject; }
     public String getDescription() { return description; }

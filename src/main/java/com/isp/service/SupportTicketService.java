@@ -66,6 +66,64 @@ public class SupportTicketService {
         return tickets.findAllByOrderByCreatedAtDescIdDesc();
     }
 
+    public List<SupportTicket> listEscalated(String email) {
+        requireAdministrator(email);
+        return tickets.findAllByStatusOrderByCreatedAtDescIdDesc(TicketStatus.ESCALATED);
+    }
+
+    @Transactional
+    public void escalate(String email, Long id, String reason) {
+        User actor = workflowStaff(email);
+        SupportTicket ticket = findTicket(id);
+        verifyTicketAccess(actor, ticket);
+        if (!ticket.isEscalationAllowed()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only open or in-progress tickets can be escalated");
+        }
+        ticket.escalate(actor, workflowReason(reason));
+    }
+
+    @Transactional
+    public void requestReopening(String email, Long id, String reason) {
+        User requester = customer(email);
+        SupportTicket ticket = findTicket(id);
+        verifyTicketAccess(requester, ticket);
+        if (!ticket.isReopenRequestAllowed()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Only resolved tickets without a pending request can be submitted for reopening");
+        }
+        ticket.requestReopening(requester, workflowReason(reason));
+    }
+
+    @Transactional
+    public void reviewReopening(String email, Long id, Long version, boolean approve) {
+        User reviewer = workflowStaff(email);
+        SupportTicket ticket = findTicket(id);
+        verifyTicketAccess(reviewer, ticket);
+        if (ticket.getStatus() != TicketStatus.RESOLVED || !ticket.isReopenPending()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "There is no pending reopening request");
+        }
+        if (!ticket.getVersion().equals(version)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ticket changed. Reload and try again");
+        }
+        ticket.reviewReopening(reviewer, approve);
+    }
+
+    private User workflowStaff(String email) {
+        User user = activeCommentUser(email);
+        if (!"ADMIN".equals(user.getRole()) && !TECHNICIAN_ROLE.equals(user.getRole())) {
+            throw new AccessDeniedException("An active administrator or support technician account is required");
+        }
+        return user;
+    }
+
+    private String workflowReason(String reason) {
+        String text = reason == null ? "" : reason.strip();
+        if (text.isEmpty() || text.length() > SupportTicket.WORKFLOW_REASON_MAX_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a reason between 1 and 2,000 characters");
+        }
+        return text;
+    }
+
     public SupportTicket viewForStaff(String email, Long id) {
         requireStaff(email);
         return findTicket(id);
