@@ -162,7 +162,8 @@ public class SupportTicketService {
         if (normalized.isEmpty() || normalized.length() > TicketComment.TEXT_MAX_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a comment between 1 and 2,000 characters");
         }
-        comments.save(new TicketComment(ticket, author, normalized));
+        TicketComment comment = comments.save(new TicketComment(ticket, author, normalized));
+        ticket.recordCommentAt(comment.getCreatedAt());
     }
 
     public record TicketDetails(SupportTicket ticket, List<TicketComment> comments, boolean canComment) {}

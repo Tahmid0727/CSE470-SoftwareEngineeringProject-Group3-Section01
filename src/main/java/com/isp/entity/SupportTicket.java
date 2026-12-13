@@ -145,6 +145,10 @@ public class SupportTicket {
         return status != TicketStatus.CLOSED;
     }
 
+    public void recordCommentAt(Instant commentedAt) {
+        updatedAt = commentedAt;
+    }
+
     public boolean isEscalated() {
         return status == TicketStatus.ESCALATED;
     }
