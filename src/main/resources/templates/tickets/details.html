@@ -145,6 +145,20 @@
         </form>
         <p th:unless="${canComment}">Comments are closed for this ticket.</p>
     </section>
+    <section id="history">
+        <h2>Ticket history</h2>
+        <p th:if="${history.empty}">No ticket history recorded yet.</p>
+        <ol th:unless="${history.empty}">
+            <li th:each="entry : ${history}">
+                <p>
+                    <strong th:text="${#strings.capitalize(#strings.replace(#strings.toLowerCase(entry.actionType.name()), '_', ' '))}"></strong>
+                    by <span th:text="${entry.actor.fullName}"></span>
+                    <time th:datetime="${entry.createdAt}" th:text="${entry.createdAt}"></time> (UTC)
+                </p>
+                <p class="ticket-description" th:text="${entry.details}"></p>
+            </li>
+        </ol>
+    </section>
 </main>
 </body>
 </html>

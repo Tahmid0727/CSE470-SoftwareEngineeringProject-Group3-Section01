@@ -7,6 +7,7 @@ import com.isp.entity.SupportTicket.TicketStatus;
 import com.isp.entity.TicketComment;
 import com.isp.service.SupportTicketService;
 import com.isp.service.SupportTicketService.TicketDetails;
+import com.isp.service.TicketSearch;
 import jakarta.validation.Valid;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -39,9 +40,9 @@ public class SupportTicketController {
     }
 
     @GetMapping
-    public String list(Principal principal, Model model) {
-        model.addAttribute("tickets", tickets.list(principal.getName()));
-        return "tickets/list";
+    public String list(Principal principal, @Valid @ModelAttribute("filters") TicketSearch filters,
+                       Model model) {
+        return searchList(principal, filters, model);
     }
 
     @GetMapping("/new")
@@ -89,11 +90,16 @@ public class SupportTicketController {
     }
 
     @GetMapping("/manage")
-    public String managementList(Authentication principal, Model model) {
-        model.addAttribute("tickets", tickets.listForStaff(principal.getName()));
+    public String managementList(Authentication principal, @Valid @ModelAttribute("filters") TicketSearch filters,
+                                 Model model) {
         model.addAttribute("staffView", true);
-        model.addAttribute("assignmentAdmin", isAdministrator(principal));
-        return "tickets/list";
+        boolean administrator = isAdministrator(principal);
+        model.addAttribute("assignmentAdmin", administrator);
+        if (administrator) {
+            model.addAttribute("filterTechnicians", tickets.searchTechnicians(principal.getName()));
+        }
+        model.addAttribute("filterPriorities", TicketPriority.values());
+        return searchList(principal, filters, model);
     }
 
     @GetMapping("/manage/{id}")
@@ -175,9 +181,17 @@ public class SupportTicketController {
     }
 
     @GetMapping("/assigned")
-    public String assignedList(Principal principal, Model model) {
-        model.addAttribute("tickets", tickets.listForTechnician(principal.getName()));
+    public String assignedList(Principal principal, @Valid @ModelAttribute("filters") TicketSearch filters,
+                               Model model) {
         model.addAttribute("technicianView", true);
+        model.addAttribute("filterPriorities", TicketPriority.values());
+        return searchList(principal, filters, model);
+    }
+
+    private String searchList(Principal principal, TicketSearch filters, Model model) {
+        model.addAttribute("tickets", tickets.search(principal.getName(), filters));
+        model.addAttribute("filterStatuses", TicketStatus.values());
+        model.addAttribute("keywordMaxLength", TicketSearch.KEYWORD_MAX_LENGTH);
         return "tickets/list";
     }
 
@@ -219,6 +233,7 @@ public class SupportTicketController {
         TicketDetails details = tickets.details(principal.getName(), id);
         model.addAttribute("ticket", details.ticket());
         model.addAttribute("comments", details.comments());
+        model.addAttribute("history", details.history());
         model.addAttribute("canComment", details.canComment());
         model.addAttribute("commentMaxLength", TicketComment.TEXT_MAX_LENGTH);
         model.addAttribute("workflowReasonMaxLength", SupportTicket.WORKFLOW_REASON_MAX_LENGTH);

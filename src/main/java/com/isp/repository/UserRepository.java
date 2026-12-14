@@ -12,6 +12,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<User> findAllByRoleAndActiveTrueOrderByFullNameAscIdAsc(String role);
 
+    List<User> findAllByRoleOrderByFullNameAscIdAsc(String role);
+
     List<User> findByFullNameContainingIgnoreCaseOrEmailContainingIgnoreCase(
             String fullName, String email);
 

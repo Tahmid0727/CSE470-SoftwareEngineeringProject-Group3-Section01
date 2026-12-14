@@ -130,13 +130,15 @@ public class SupportTicket {
         this.updatedAt = Instant.now();
     }
 
-    public void setAssignedTechnician(User technician) {
+    public boolean changeAssignedTechnician(User technician) {
         Long currentId = assignedTechnician == null ? null : assignedTechnician.getId();
         Long nextId = technician == null ? null : technician.getId();
-        if (!Objects.equals(currentId, nextId)) {
-            assignedTechnician = technician;
-            updatedAt = Instant.now();
+        if (Objects.equals(currentId, nextId)) {
+            return false;
         }
+        assignedTechnician = technician;
+        updatedAt = Instant.now();
+        return true;
     }
 
     public boolean isEditable() { return status == TicketStatus.OPEN; }

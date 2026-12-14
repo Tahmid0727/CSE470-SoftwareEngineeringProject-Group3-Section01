@@ -4,6 +4,9 @@ import com.isp.entity.SupportTicket;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,25 +15,20 @@ import com.isp.entity.SupportTicket.TicketPriority;
 import java.util.List;
 import java.util.Optional;
 
-public interface SupportTicketRepository extends JpaRepository<SupportTicket, Long> {
+public interface SupportTicketRepository extends JpaRepository<SupportTicket, Long>,
+        JpaSpecificationExecutor<SupportTicket> {
     long countByStatus(TicketStatus status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select ticket from SupportTicket ticket where ticket.id = :id")
     Optional<SupportTicket> findByIdForComment(@Param("id") Long id);
 
-    List<SupportTicket> findAllByCustomerIdOrderByCreatedAtDescIdDesc(Long customerId);
-
+    @Override
     @EntityGraph(attributePaths = {"customer", "assignedTechnician"})
-    List<SupportTicket> findAllByOrderByCreatedAtDescIdDesc();
+    List<SupportTicket> findAll(Specification<SupportTicket> specification, Sort sort);
 
     @EntityGraph(attributePaths = {"customer", "assignedTechnician"})
     List<SupportTicket> findAllByStatusOrderByCreatedAtDescIdDesc(TicketStatus status);
-
-    List<SupportTicket> findAllByAssignedTechnicianIdOrderByCreatedAtDescIdDesc(Long technicianId);
-
-    @EntityGraph(attributePaths = "assignedTechnician")
-    Optional<SupportTicket> findByIdAndAssignedTechnicianId(Long id, Long technicianId);
 
     @Query("""
             select technician.fullName as fullName, technician.email as email,
