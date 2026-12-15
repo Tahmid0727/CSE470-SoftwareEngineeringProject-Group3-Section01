@@ -238,9 +238,9 @@ public class SupportTicketService {
             case "ISP_EMPLOYEE" -> history.findAllByTicketIdAndActionTypeNotOrderByCreatedAtAscIdAsc(id, COMMENT_ADDED);
             default -> history.findAllByTicketIdOrderByCreatedAtAscIdAsc(id);
         };
-        boolean canReadComments = !"ISP_EMPLOYEE".equals(viewer.getRole());
-        return new TicketDetails(ticket, canReadComments ? comments.findAllByTicketIdOrderByCreatedAtAscIdAsc(id)
-                : null, canReadComments && ticket.isCommunicationAllowed(), entries);
+        boolean canComment = !"ISP_EMPLOYEE".equals(viewer.getRole()) && ticket.isCommunicationAllowed();
+        return new TicketDetails(ticket, comments.findAllByTicketIdOrderByCreatedAtAscIdAsc(id),
+                canComment, entries);
     }
 
     @Transactional

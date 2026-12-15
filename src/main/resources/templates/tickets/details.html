@@ -21,8 +21,9 @@
         <dd class="ticket-description" th:text="${ticket.description}"></dd>
         <dt>Category</dt>
         <dd th:text="${ticket.category}"></dd>
-        <dt>Priority</dt>
-        <dd th:text="${ticket.priority ?: 'Pending staff review'}"></dd>
+        <dt th:if="${staffView == true or technicianView == true}">Priority</dt>
+        <dd th:if="${staffView == true or technicianView == true}"
+            th:text="${ticket.priority ?: 'Pending staff review'}"></dd>
         <dt>Status</dt>
         <dd th:text="${ticket.status}"></dd>
         <dt th:if="${ticket.resolutionDescription != null}">Resolution</dt>
@@ -126,7 +127,7 @@
             <button type="submit" name="approve" value="false">Reject reopening</button>
         </form>
     </section>
-    <section id="comments" th:if="${comments != null}">
+    <section id="comments">
         <h2>Comments</h2>
         <p th:if="${comments.empty}">No comments yet.</p>
         <article th:each="comment : ${comments}">
@@ -143,7 +144,7 @@
             <textarea id="comment-text" name="text" rows="4" th:maxlength="${commentMaxLength}" required></textarea>
             <button type="submit">Post comment</button>
         </form>
-        <p th:unless="${canComment}">Comments are closed for this ticket.</p>
+        <p th:unless="${ticket.communicationAllowed}">Comments are closed for this ticket.</p>
     </section>
     <section id="history">
         <h2>Ticket history</h2>
