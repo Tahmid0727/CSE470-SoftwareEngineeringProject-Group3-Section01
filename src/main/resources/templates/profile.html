@@ -1,0 +1,73 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>My Profile</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+            padding: 40px;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            max-width: 450px;
+            margin: auto;
+            border-radius: 8px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 15px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>My Profile</h2>
+
+    <p th:if="${param.success}" style="color: green;">
+        Profile updated successfully!
+    </p>
+
+    <form th:action="@{/profile}" method="post">
+
+        <label>Full Name</label>
+        <input type="text" name="fullName"
+               th:value="${user.fullName}" required>
+
+        <label>Email</label>
+        <input type="email"
+               th:value="${user.email}" readonly>
+
+        <label>Phone</label>
+        <input type="text" name="phone"
+               th:value="${user.phone}">
+
+        <label>Address</label>
+        <textarea name="address"
+                  th:text="${user.address}"></textarea>
+
+        <button type="submit">Save Changes</button>
+
+    </form>
+
+</div>
+
+</body>
+</html>
