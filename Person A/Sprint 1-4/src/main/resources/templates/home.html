@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en"
       xmlns:th="http://www.thymeleaf.org"
@@ -15,9 +15,7 @@
 
 <div class="login-card">
 
-    <h1>Login successful!</h1>
-    <p class="subtitle">Welcome to the ISP Management System.</p>
-    
+    <h1>Welcome to the ISP Management System</h1>
 
     <div sec:authorize="hasRole('ADMIN')">
 
@@ -55,3 +53,4 @@
 
 </body>
 </html>
+```
