@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -13,6 +14,20 @@
 
         h1 {
             color: #333;
+        }
+
+        .home-button {
+            display: inline-block;
+            background: #263f60;
+            color: white;
+            padding: 10px 18px;
+            border-radius: 5px;
+            text-decoration: none;
+            margin-bottom: 15px;
+        }
+
+        .home-button:hover {
+            background: #172b45;
         }
 
         .dashboard {
@@ -39,15 +54,12 @@
             font-weight: bold;
             color: #2563eb;
         }
-
-        a {
-            color: #2563eb;
-            text-decoration: none;
-        }
     </style>
 </head>
 
 <body>
+
+    <a th:href="@{/home}" class="home-button">Back to Home</a>
 
     <h1>Admin Dashboard</h1>
     <p>Welcome to the ISP Management System.</p>
@@ -85,9 +97,6 @@
         </div>
 
     </div>
-
-    <br>
-    <a href="/home">Back to Home</a>
 
 </body>
 </html>

@@ -1,3 +1,4 @@
+
 package com.isp.entity;
 
 import jakarta.persistence.*;
@@ -15,6 +16,10 @@ public class SupportTicket {
     @JoinColumn(name = "user_id", nullable = false)
     private User customer;
 
+    @ManyToOne
+    @JoinColumn(name = "technician_id")
+    private User assignedTechnician;
+
     private String subject;
 
     private String description;
@@ -22,6 +27,8 @@ public class SupportTicket {
     private String status;
 
     private LocalDate createdDate;
+
+    private LocalDate resolvedDate;
 
     public Long getId() {
         return id;
@@ -33,6 +40,14 @@ public class SupportTicket {
 
     public void setCustomer(User customer) {
         this.customer = customer;
+    }
+
+    public User getAssignedTechnician() {
+        return assignedTechnician;
+    }
+
+    public void setAssignedTechnician(User assignedTechnician) {
+        this.assignedTechnician = assignedTechnician;
     }
 
     public String getSubject() {
@@ -65,5 +80,13 @@ public class SupportTicket {
 
     public void setCreatedDate(LocalDate createdDate) {
         this.createdDate = createdDate;
+    }
+
+    public LocalDate getResolvedDate() {
+        return resolvedDate;
+    }
+
+    public void setResolvedDate(LocalDate resolvedDate) {
+        this.resolvedDate = resolvedDate;
     }
 }

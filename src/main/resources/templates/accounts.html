@@ -16,6 +16,20 @@
             border-radius: 8px;
         }
 
+        .home-button {
+            display: inline-block;
+            background: #263f60;
+            color: white;
+            padding: 10px 18px;
+            border-radius: 5px;
+            text-decoration: none;
+            margin-bottom: 20px;
+        }
+
+        .home-button:hover {
+            background: #172b45;
+        }
+
         table {
             width: 100%;
             border-collapse: collapse;
@@ -50,6 +64,8 @@
 
 <body>
 <div class="container">
+
+    <a th:href="@{/home}" class="home-button">Back to Home</a>
 
     <h2>Manage User Accounts</h2>
 

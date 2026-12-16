@@ -1,3 +1,4 @@
+
 package com.isp.config;
 
 import com.isp.service.CustomUserDetailsService;
@@ -26,6 +27,8 @@ public class SecurityConfig {
                 .requestMatchers("/accounts/**").hasRole("ADMIN")
 
                 .requestMatchers("/admin/dashboard").hasRole("ADMIN")
+
+                .requestMatchers("/admin/reports/**").hasRole("ADMIN")
 
                 .requestMatchers("/home", "/profile", "/change-password")
                 .hasAnyRole("ADMIN", "ISP_EMPLOYEE", "SUPPORT_TECHNICIAN", "CUSTOMER")

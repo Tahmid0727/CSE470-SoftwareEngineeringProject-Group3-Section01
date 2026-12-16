@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en"
       xmlns:th="http://www.thymeleaf.org"
@@ -19,10 +20,17 @@
     <p>This is a temporary landing page. Your role-based dashboards can be added later.</p>
 
     <div sec:authorize="hasRole('ADMIN')">
+
         <a th:href="@{/admin/dashboard}">
             <button type="button">Admin Dashboard</button>
         </a>
         <br><br>
+
+        <a th:href="@{/admin/reports}">
+            <button type="button">Admin Reports</button>
+        </a>
+        <br><br>
+
     </div>
 
     <a th:href="@{/profile}">
