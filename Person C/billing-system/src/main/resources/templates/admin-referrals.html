@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin - Verify Customer Referrals (F18)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container py-4">
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Referral Verification &amp; Discount Approval (F18 - Admin)</h5>
+            <span class="badge bg-info text-dark" th:text="${#lists.size(referrals)} + ' Referrals'"></span>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Referral #</th>
+                    <th>Referrer Customer</th>
+                    <th>Referred Email</th>
+                    <th>Referral Code</th>
+                    <th>Status</th>
+                    <th>Admin Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(referrals)}">
+                    <td colspan="6" class="text-center text-muted py-4">No customer referrals submitted yet.</td>
+                </tr>
+                <tr th:each="ref : ${referrals}">
+                    <td th:text="'#' + ${ref.id}"></td>
+                    <td th:text="'Customer #' + ${ref.referrerCustomerId}"></td>
+                    <td th:text="${ref.referredEmail}"></td>
+                    <td><code th:text="${ref.referralCode}"></code></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${ref.status == 'COMPLETED'} ? 'bg-success' : 'bg-warning text-dark'"
+                              th:text="${ref.status}"></span>
+                    </td>
+                    <td>
+                        <form th:if="${ref.status != 'COMPLETED'}"
+                              th:action="@{/admin/referrals/approve/{id}(id=${ref.id})}" method="post">
+                            <button type="submit" class="btn btn-sm btn-success">
+                                Verify &amp; Grant 300 BDT Discount
+                            </button>
+                        </form>
+                        <span th:if="${ref.status == 'COMPLETED'}" class="text-success small fw-semibold">
+                            Verified &amp; Rewarded
+                        </span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>
