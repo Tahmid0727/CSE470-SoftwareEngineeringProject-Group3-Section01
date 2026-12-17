@@ -72,27 +72,6 @@ public class SupportTicketController {
         return "tickets/details";
     }
 
-    @GetMapping("/{id}/edit")
-    public String editForm(Principal principal, @PathVariable Long id, Model model) {
-        model.addAttribute("ticketForm", new TicketForm(tickets.viewEditable(principal.getName(), id)));
-        model.addAttribute("ticketId", id);
-        return "tickets/form";
-    }
-
-    @PostMapping("/{id}/edit")
-    public String edit(Principal principal, @PathVariable Long id,
-                       @Valid @ModelAttribute("ticketForm") TicketForm form,
-                       BindingResult errors, Model model) {
-        if (errors.hasErrors()) {
-            tickets.viewEditable(principal.getName(), id);
-            model.addAttribute("ticketId", id);
-            return "tickets/form";
-        }
-        tickets.update(principal.getName(), id, form.getSubject(), form.getDescription(),
-                form.getCategory());
-        return "redirect:/tickets/" + id;
-    }
-
     @GetMapping("/manage")
     public String managementList(Authentication principal, @Valid @ModelAttribute("filters") TicketSearch filters,
                                  @RequestParam(defaultValue = "LATEST_ACTIVITY") TicketListOrder order,

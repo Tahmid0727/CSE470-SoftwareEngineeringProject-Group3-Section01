@@ -65,6 +65,4 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
             "reopenRequestedBy", "reopenReviewedBy"})
     Optional<SupportTicket> findById(Long id);
 
-    @EntityGraph(attributePaths = "assignedTechnician")
-    Optional<SupportTicket> findByIdAndCustomerId(Long id, Long customerId);
 }

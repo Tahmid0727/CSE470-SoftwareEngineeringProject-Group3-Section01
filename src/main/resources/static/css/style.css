@@ -44,7 +44,7 @@ button:hover, .dashboard-button:hover { background: #1d4ed8; }
 }
 .ticket-activity { color: #475569; font-size: 14px; }
 
-.workload-card { max-width: 760px; }
+.workload-card { max-width: 840px; }
 .workload-back { color: #1d4ed8; font-weight: 600; }
 .workload-card h1 { margin: 12px 0 20px; text-align: left; }
 .workload-empty {

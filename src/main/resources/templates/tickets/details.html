@@ -40,9 +40,6 @@
         <dt>Assigned technician</dt>
         <dd th:text="${ticket.assignedTechnician == null ? 'Unassigned' : ticket.assignedTechnician.fullName}"></dd>
     </dl>
-    <p th:if="${staffView != true and technicianView != true and ticket.editable}">
-        <a th:href="@{/tickets/{id}/edit(id=${ticket.id})}">Edit ticket</a>
-    </p>
     <form th:if="${statusOptions != null and !statusOptions.empty}" method="post"
           th:action="${technicianView} ? @{/tickets/assigned/{id}/status(id=${ticket.id})} : @{/tickets/manage/{id}/status(id=${ticket.id})}">
         <label for="status">Update status</label>

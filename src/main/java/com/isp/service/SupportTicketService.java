@@ -163,19 +163,6 @@ public class SupportTicketService {
         return users.findAllByRoleOrderByFullNameAscIdAsc(TECHNICIAN_ROLE);
     }
 
-    public SupportTicket view(String email, Long id) {
-        return tickets.findByIdAndCustomerId(id, customer(email).getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
-    }
-
-    public SupportTicket viewEditable(String email, Long id) {
-        SupportTicket ticket = view(email, id);
-        if (!ticket.isEditable()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only open tickets can be edited");
-        }
-        return ticket;
-    }
-
     @Transactional
     public SupportTicket create(String email, String subject, String description,
                                 TicketCategory category) {
@@ -183,25 +170,6 @@ public class SupportTicketService {
         SupportTicket ticket = tickets.save(new SupportTicket(actor, subject, description, category));
         recordNotifiableChange(ticket, actor, CREATED, "Ticket created");
         return ticket;
-    }
-
-    @Transactional
-    public void update(String email, Long id, String subject, String description,
-                       TicketCategory category) {
-        SupportTicket ticket = viewEditable(email, id);
-        User actor = ticket.getCustomer();
-        TicketCategory previousCategory = ticket.getCategory();
-        boolean subjectChanged = !ticket.getSubject().equals(subject.strip());
-        boolean descriptionChanged = !ticket.getDescription().equals(description.strip());
-        if (!subjectChanged && !descriptionChanged && previousCategory == category) {
-            return;
-        }
-        ticket.updateDetails(subject, description, category);
-        recordHistory(ticket, actor, EDITED, "Ticket details updated");
-        if (previousCategory != category) {
-            recordHistory(ticket, actor, CATEGORY_CHANGED, changeDetails("Category", previousCategory, category));
-        }
-        notifications.record(ticket, actor, EDITED);
     }
 
     public List<TicketListEntry> listEscalated(String email, TicketListOrder order) {

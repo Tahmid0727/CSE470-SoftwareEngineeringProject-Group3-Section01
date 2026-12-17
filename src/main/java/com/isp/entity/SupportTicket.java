@@ -112,16 +112,11 @@ public class SupportTicket {
         this.customer = customer;
         this.status = TicketStatus.OPEN;
         this.priority = TicketPriority.MEDIUM;
-        updateDetails(subject, description, category);
-        this.createdAt = updatedAt;
-    }
-
-    public void updateDetails(String subject, String description,
-                              TicketCategory category) {
         this.subject = subject.strip();
         this.description = description.strip();
         this.category = category;
-        this.updatedAt = Instant.now();
+        this.createdAt = Instant.now();
+        this.updatedAt = createdAt;
     }
 
     public void setStaffPriority(TicketPriority priority) {
@@ -140,8 +135,6 @@ public class SupportTicket {
         updatedAt = Instant.now();
         return true;
     }
-
-    public boolean isEditable() { return status == TicketStatus.OPEN; }
 
     public boolean isCommunicationAllowed() {
         return status != TicketStatus.CLOSED;
