@@ -51,6 +51,26 @@ button:hover, .dashboard-button:hover { background: #1d4ed8; }
     margin: 0; padding: 14px; border: 1px solid #e2e8f0;
     border-radius: 7px; background: #f8fafc; color: #475569;
 }
+.workload-chart {
+    margin: 0 0 24px; padding: clamp(12px, 3vw, 22px); border: 1px solid #cbd5e1;
+    border-radius: 10px; background: #f8fafc;
+}
+.workload-chart h2 { margin: 0; font-size: 19px; }
+.workload-chart-legend, .workload-chart-list { list-style: none; padding: 0; }
+.workload-chart-legend {
+    display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 18px; color: #475569; font-size: 14px;
+}
+.workload-chart-legend li { display: flex; align-items: center; gap: 6px; }
+.workload-chart-key { width: 12px; height: 12px; border-radius: 3px; }
+.workload-chart-key-urgent { background: #b45309; }
+.workload-chart-key-other { background: #2563eb; }
+.workload-chart-list { display: grid; gap: 14px; margin: 0; }
+.workload-chart-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.workload-chart-label span { color: #475569; font-size: 14px; font-variant-numeric: tabular-nums; }
+.workload-chart-track {
+    display: flex; height: 16px; margin-top: 6px; overflow: hidden;
+    border-radius: 4px; background: #e2e8f0;
+}
 .workload-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .workload-table th, .workload-table td {
     padding: 12px 14px; border-bottom: 1px solid #e2e8f0; vertical-align: middle;

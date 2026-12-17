@@ -11,6 +11,27 @@
     <a class="workload-back" th:href="@{/tickets/manage}">Manage tickets</a>
     <h1 id="workload-heading">Technician workload</h1>
     <p class="workload-empty" th:if="${workload.empty}">No active support technicians available.</p>
+    <section class="workload-chart" th:unless="${workload.empty}" aria-labelledby="workload-chart-heading">
+        <h2 id="workload-chart-heading">Active tickets by technician</h2>
+        <ul class="workload-chart-legend">
+            <li><span class="workload-chart-key workload-chart-key-urgent" aria-hidden="true"></span>High or critical</li>
+            <li><span class="workload-chart-key workload-chart-key-other" aria-hidden="true"></span>Other active</li>
+        </ul>
+        <ul class="workload-chart-list">
+            <li th:each="technician : ${workload}">
+                <div class="workload-chart-label">
+                    <strong th:text="${#strings.isEmpty(technician.fullName) ? technician.email : technician.fullName}"></strong>
+                    <span th:text="|${technician.activeCount} active · ${technician.urgentCount} high or critical|"></span>
+                </div>
+                <div class="workload-chart-track" aria-hidden="true">
+                    <span class="workload-chart-key-urgent"
+                          th:style="|width: ${100.0 * technician.urgentCount / workloadScale}%|"></span>
+                    <span class="workload-chart-key-other"
+                          th:style="|width: ${100.0 * (technician.activeCount - technician.urgentCount) / workloadScale}%|"></span>
+                </div>
+            </li>
+        </ul>
+    </section>
     <table class="workload-table" aria-labelledby="workload-heading" th:unless="${workload.empty}">
         <thead>
         <tr>

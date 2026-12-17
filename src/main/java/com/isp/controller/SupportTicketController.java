@@ -5,6 +5,7 @@ import com.isp.entity.SupportTicket.TicketCategory;
 import com.isp.entity.SupportTicket.TicketPriority;
 import com.isp.entity.SupportTicket.TicketStatus;
 import com.isp.entity.TicketComment;
+import com.isp.repository.SupportTicketRepository.TechnicianWorkload;
 import com.isp.service.SupportTicketService;
 import com.isp.service.SupportTicketService.TicketDetails;
 import com.isp.service.SupportTicketService.TicketListOrder;
@@ -195,7 +196,10 @@ public class SupportTicketController {
 
     @GetMapping("/manage/workload")
     public String workload(Principal principal, Model model) {
-        model.addAttribute("workload", tickets.technicianWorkload(principal.getName()));
+        var workload = tickets.technicianWorkload(principal.getName());
+        long maxActiveCount = workload.stream().mapToLong(TechnicianWorkload::getActiveCount).max().orElse(0);
+        model.addAttribute("workload", workload);
+        model.addAttribute("workloadScale", Math.max(1, maxActiveCount));
         return "tickets/workload";
     }
 
