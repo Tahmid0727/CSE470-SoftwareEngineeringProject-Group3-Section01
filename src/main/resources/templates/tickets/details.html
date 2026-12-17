@@ -36,7 +36,7 @@
         <dt>Created (UTC)</dt>
         <dd><time th:datetime="${ticket.createdAt}" th:text="${ticket.createdAt}"></time></dd>
         <dt>Last updated (UTC)</dt>
-        <dd><time th:datetime="${ticket.updatedAt}" th:text="${ticket.updatedAt}"></time></dd>
+        <dd><time th:datetime="${updatedAt}" th:text="${updatedAt}"></time></dd>
         <dt>Assigned technician</dt>
         <dd th:text="${ticket.assignedTechnician == null ? 'Unassigned' : ticket.assignedTechnician.fullName}"></dd>
     </dl>
@@ -66,9 +66,10 @@
         <button type="submit">Save priority</button>
     </form>
     <section th:if="${staffView}">
+        <h2>Technician assignment</h2>
         <form th:unless="${technicians.empty}" method="post"
               th:action="@{/tickets/manage/{id}/assignment(id=${ticket.id})}">
-            <label for="technicianId">Assign technician</label>
+            <label for="technicianId">Manual assignment</label>
             <select id="technicianId" name="technicianId" required>
                 <option value="">Select a technician</option>
                 <option th:each="technician : ${technicians}" th:value="${technician.id}"
@@ -77,7 +78,17 @@
             </select>
             <button type="submit">Save assignment</button>
         </form>
-        <p th:if="${technicians.empty}">No active support technicians available.</p>
+        <h3>Automatic assignment</h3>
+        <form method="post" th:action="@{/tickets/manage/{id}/assignment/automatic(id=${ticket.id})}">
+            <input type="hidden" name="version" th:value="${ticket.version}">
+            <button type="submit" name="reassign" th:value="${ticket.assignedTechnician != null}"
+                    th:disabled="${technicians.empty}"
+                    th:text="${ticket.assignedTechnician == null ? 'Automatically assign' : 'Automatically reassign'}"></button>
+            <p th:if="${automaticTechnicianId != null and ticket.assignedTechnician != null and automaticTechnicianId == ticket.assignedTechnician.id}"
+               th:text="|Automatically assigned to ${#strings.isEmpty(ticket.assignedTechnician.fullName) ? ticket.assignedTechnician.email : ticket.assignedTechnician.fullName}|"></p>
+            <p th:if="${automaticAssignmentProblem != null or technicians.empty}"
+               th:text="${automaticAssignmentProblem ?: 'No active support technicians are available.'}"></p>
+        </form>
         <form th:if="${assignmentAdmin == true and ticket.assignedTechnician != null}" method="post"
               th:action="@{/tickets/manage/{id}/assignment/remove(id=${ticket.id})}">
             <button type="submit">Remove assignment</button>

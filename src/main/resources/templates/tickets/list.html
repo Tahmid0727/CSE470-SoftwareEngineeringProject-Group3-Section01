@@ -14,52 +14,66 @@
     <p th:if="${staffView == true and escalatedView != true}"><a th:href="@{/tickets/manage/workload}">Technician workload</a></p>
     <p th:if="${assignmentAdmin}"><a th:href="@{/tickets/manage/escalated}">Escalated tickets</a></p>
     <p th:if="${escalatedView}"><a th:href="@{/tickets/manage}">All managed tickets</a></p>
-    <form th:if="${filters != null}" method="get"
-          th:action="${staffView} ? @{/tickets/manage} : (${technicianView} ? @{/tickets/assigned} : @{/tickets})">
-        <label for="keyword">Keyword or ticket ID</label>
-        <input id="keyword" name="keyword" type="search" th:value="${filters.keyword()}" th:maxlength="${keywordMaxLength}">
+    <form method="get"
+          th:action="${escalatedView} ? @{/tickets/manage/escalated} : (${staffView} ? @{/tickets/manage} : (${technicianView} ? @{/tickets/assigned} : @{/tickets}))">
+        <th:block th:if="${filters != null}">
+            <label for="keyword">Keyword or ticket ID</label>
+            <input id="keyword" name="keyword" type="search" th:value="${filters.keyword()}" th:maxlength="${keywordMaxLength}">
 
-        <label for="status">Status</label>
-        <select id="status" name="status">
-            <option value="">Any status</option>
-            <option th:each="status : ${filterStatuses}" th:value="${status}" th:text="${status}"
-                    th:selected="${status == filters.status()}"></option>
+            <label for="status">Status</label>
+            <select id="status" name="status">
+                <option value="">Any status</option>
+                <option th:each="status : ${filterStatuses}" th:value="${status}" th:text="${status}"
+                        th:selected="${status == filters.status()}"></option>
+            </select>
+
+            <label for="category">Category</label>
+            <select id="category" name="category">
+                <option value="">Any category</option>
+                <option th:each="category : ${categories}" th:value="${category}" th:text="${category}"
+                        th:selected="${category == filters.category()}"></option>
+            </select>
+
+            <div th:if="${filterPriorities != null}">
+                <label for="priority">Priority</label>
+                <select id="priority" name="priority">
+                    <option value="">Any priority</option>
+                    <option th:each="priority : ${filterPriorities}" th:value="${priority}" th:text="${priority}"
+                            th:selected="${priority == filters.priority()}"></option>
+                </select>
+            </div>
+
+            <div th:if="${assignmentAdmin}">
+                <label for="technicianId">Assigned technician</label>
+                <select id="technicianId" name="technicianId">
+                    <option value="">Any technician</option>
+                    <option th:each="technician : ${filterTechnicians}" th:value="${technician.id}"
+                            th:text="${technician.active ? technician.fullName : technician.fullName + ' (inactive)'}"
+                            th:selected="${technician.id == filters.technicianId()}"></option>
+                </select>
+            </div>
+        </th:block>
+
+        <label for="order">Sort by</label>
+        <select id="order" name="order">
+            <option value="LATEST_ACTIVITY" th:selected="${ticketOrder.name() == 'LATEST_ACTIVITY'}">Latest activity</option>
+            <option value="UNREAD_FIRST" th:selected="${ticketOrder.name() == 'UNREAD_FIRST'}">Unread first</option>
         </select>
 
-        <label for="category">Category</label>
-        <select id="category" name="category">
-            <option value="">Any category</option>
-            <option th:each="category : ${categories}" th:value="${category}" th:text="${category}"
-                    th:selected="${category == filters.category()}"></option>
-        </select>
-
-        <div th:if="${filterPriorities != null}">
-            <label for="priority">Priority</label>
-            <select id="priority" name="priority">
-                <option value="">Any priority</option>
-                <option th:each="priority : ${filterPriorities}" th:value="${priority}" th:text="${priority}"
-                        th:selected="${priority == filters.priority()}"></option>
-            </select>
-        </div>
-
-        <div th:if="${assignmentAdmin}">
-            <label for="technicianId">Assigned technician</label>
-            <select id="technicianId" name="technicianId">
-                <option value="">Any technician</option>
-                <option th:each="technician : ${filterTechnicians}" th:value="${technician.id}"
-                        th:text="${technician.active ? technician.fullName : technician.fullName + ' (inactive)'}"
-                        th:selected="${technician.id == filters.technicianId()}"></option>
-            </select>
-        </div>
-
-        <button type="submit">Search tickets</button>
-        <a th:href="${staffView} ? @{/tickets/manage} : (${technicianView} ? @{/tickets/assigned} : @{/tickets})">Clear filters</a>
+        <button type="submit" th:text="${escalatedView} ? 'Apply sort' : 'Search tickets'">Search tickets</button>
+        <a th:if="${filters != null}"
+           th:href="${staffView} ? @{/tickets/manage} : (${technicianView} ? @{/tickets/assigned} : @{/tickets})">Clear filters</a>
     </form>
     <p th:if="${tickets.empty}" th:text="${filters != null ? 'No tickets match your search.' : 'No support tickets yet.'}"></p>
     <ul th:unless="${tickets.empty}">
-        <li th:each="ticket : ${tickets}">
+        <li th:each="entry : ${tickets}" th:with="ticket=${entry.ticket}">
             <a th:href="${staffView} ? @{/tickets/manage/{id}(id=${ticket.id})} : (${technicianView} ? @{/tickets/assigned/{id}(id=${ticket.id})} : @{/tickets/{id}(id=${ticket.id})})"
                th:text="|#${ticket.id} ${ticket.subject}|">Ticket subject</a>
+            <span class="ticket-unread" th:if="${entry.unread}">Unread</span>
+            <p class="ticket-activity">
+                Updated <time th:datetime="${entry.activityAt}"
+                              th:text="|${#temporals.format(entry.activityAt, 'dd MMM yyyy, HH:mm', 'UTC')} UTC|"></time>
+            </p>
             <p th:if="${staffView}">
                 Created by <span th:text="${ticket.customer.fullName}"></span>
                 (<span th:text="${ticket.customer.email}"></span>)

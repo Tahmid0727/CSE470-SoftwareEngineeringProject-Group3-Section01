@@ -24,6 +24,12 @@ Software Engineering Project for CSE 470, BRACU
 
 
 
+### Automatic technician assignment
+
+From a managed ticket, an administrator or ISP employee can assign an active support technician automatically. The score is the number of assigned Open, In Progress, and Escalated tickets plus the number of those tickets with staff-confirmed High or Critical priority. This counts urgent work twice using the existing workload totals. The lowest score wins, with the lowest technician account ID breaking ties. The system has no technician skill records to match against ticket categories.
+
+Automatic assignment preserves an existing assignee. The **Automatically reassign** action chooses from the other active technicians. Concurrent automatic requests take a shared database row lock before calculating workload, so each request sees the preceding committed assignment. Hibernate creates the `automatic_assignment_lock` table on startup with the existing schema update setting.
+
 ### Login Demo (Sprint 1)
 
 A basic login page made using Spring Boot, Spring Security, HTML/CSS and MySQL.

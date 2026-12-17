@@ -18,12 +18,19 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static com.isp.entity.TicketHistory.ActionType.*;
 
@@ -32,20 +39,27 @@ import static com.isp.entity.TicketHistory.ActionType.*;
 public class SupportTicketService {
     private static final String TECHNICIAN_ROLE = "SUPPORT_TECHNICIAN";
     private static final String ADMIN_REQUIRED = "An active administrator account is required";
+    private static final int TICKET_LIST_BATCH_SIZE = 500;
+    private static final Comparator<TicketListEntry> LATEST_ACTIVITY_FIRST =
+            Comparator.comparing(TicketListEntry::activityAt)
+                    .thenComparing(entry -> entry.ticket().getId()).reversed();
     private final SupportTicketRepository tickets;
     private final UserRepository users;
     private final TicketCommentRepository comments;
     private final TicketHistoryRepository history;
+    private final TicketNotificationService notifications;
 
     public SupportTicketService(SupportTicketRepository tickets, UserRepository users,
-                                TicketCommentRepository comments, TicketHistoryRepository history) {
+                                TicketCommentRepository comments, TicketHistoryRepository history,
+                                TicketNotificationService notifications) {
         this.tickets = tickets;
         this.users = users;
         this.comments = comments;
         this.history = history;
+        this.notifications = notifications;
     }
 
-    public List<SupportTicket> search(String email, TicketSearch filters) {
+    public List<TicketListEntry> search(String email, TicketSearch filters, TicketListOrder order) {
         User viewer = requireActiveUser(email);
         String scope = switch (viewer.getRole()) {
             case "CUSTOMER" -> "customer";
@@ -65,7 +79,7 @@ public class SupportTicketService {
         }
         String keyword = filters.keyword() == null ? "" : filters.keyword().strip();
         Long ticketId = searchTicketId(keyword);
-        return tickets.findAll((ticket, query, builder) -> {
+        List<SupportTicket> matches = tickets.findAll((ticket, query, builder) -> {
             List<Predicate> conditions = new ArrayList<>();
             if (scope != null) {
                 conditions.add(builder.equal(ticket.get(scope).get("id"), viewer.getId()));
@@ -95,8 +109,43 @@ public class SupportTicketService {
                         : builder.or(textMatch, builder.equal(ticket.get("id"), ticketId)));
             }
             return builder.and(conditions.toArray(Predicate[]::new));
-        }, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        }, Sort.unsorted());
+        return orderTickets(viewer, matches, order);
     }
+
+    private List<TicketListEntry> orderTickets(User viewer, List<SupportTicket> matches, TicketListOrder order) {
+        ActionType excludedActivity = switch (viewer.getRole()) {
+            case "CUSTOMER" -> PRIORITY_CHANGED;
+            case "ADMIN", "ISP_EMPLOYEE" -> COMMENT_ADDED;
+            default -> null;
+        };
+        Map<Long, Instant> latestActivity = new HashMap<>();
+        Set<Long> unreadTickets = new HashSet<>();
+        List<Long> ids = matches.stream().map(SupportTicket::getId).toList();
+        for (int first = 0; first < ids.size(); first += TICKET_LIST_BATCH_SIZE) {
+            List<Long> batch = ids.subList(first, Math.min(first + TICKET_LIST_BATCH_SIZE, ids.size()));
+            unreadTickets.addAll(notifications.unreadTicketIds(viewer, batch));
+            if (excludedActivity != null) {
+                for (var activity : history.findLatestActivityExcluding(batch, excludedActivity)) {
+                    latestActivity.put(activity.getTicketId(), activity.getOccurredAt());
+                }
+            }
+        }
+
+        Comparator<TicketListEntry> comparator = order == TicketListOrder.UNREAD_FIRST
+                ? Comparator.comparing(TicketListEntry::unread).reversed().thenComparing(LATEST_ACTIVITY_FIRST)
+                : LATEST_ACTIVITY_FIRST;
+        return matches.stream()
+                .map(ticket -> new TicketListEntry(ticket, excludedActivity == null ? ticket.getUpdatedAt()
+                        : latestActivity.getOrDefault(ticket.getId(), ticket.getCreatedAt()),
+                        unreadTickets.contains(ticket.getId())))
+                .sorted(comparator)
+                .toList();
+    }
+
+    public enum TicketListOrder { LATEST_ACTIVITY, UNREAD_FIRST }
+
+    public record TicketListEntry(SupportTicket ticket, Instant activityAt, boolean unread) {}
 
     private Long searchTicketId(String keyword) {
         if (keyword.matches("#?[0-9]{1,19}")) {
@@ -132,7 +181,7 @@ public class SupportTicketService {
                                 TicketCategory category) {
         User actor = customer(email);
         SupportTicket ticket = tickets.save(new SupportTicket(actor, subject, description, category));
-        recordHistory(ticket, actor, CREATED, "Ticket created");
+        recordNotifiableChange(ticket, actor, CREATED, "Ticket created");
         return ticket;
     }
 
@@ -144,18 +193,20 @@ public class SupportTicketService {
         TicketCategory previousCategory = ticket.getCategory();
         boolean subjectChanged = !ticket.getSubject().equals(subject.strip());
         boolean descriptionChanged = !ticket.getDescription().equals(description.strip());
-        ticket.updateDetails(subject, description, category);
-        if (subjectChanged || descriptionChanged || previousCategory != category) {
-            recordHistory(ticket, actor, EDITED, "Ticket details updated");
+        if (!subjectChanged && !descriptionChanged && previousCategory == category) {
+            return;
         }
+        ticket.updateDetails(subject, description, category);
+        recordHistory(ticket, actor, EDITED, "Ticket details updated");
         if (previousCategory != category) {
             recordHistory(ticket, actor, CATEGORY_CHANGED, changeDetails("Category", previousCategory, category));
         }
+        notifications.record(ticket, actor, EDITED);
     }
 
-    public List<SupportTicket> listEscalated(String email) {
-        requireAdministrator(email);
-        return tickets.findAllByStatusOrderByCreatedAtDescIdDesc(TicketStatus.ESCALATED);
+    public List<TicketListEntry> listEscalated(String email, TicketListOrder order) {
+        User viewer = requireAdministrator(email);
+        return orderTickets(viewer, tickets.findAllByStatus(TicketStatus.ESCALATED), order);
     }
 
     @Transactional
@@ -169,7 +220,7 @@ public class SupportTicketService {
         TicketStatus previous = ticket.getStatus();
         ticket.escalate(actor, workflowReason(reason));
         recordStatusChange(ticket, actor, previous);
-        recordHistory(ticket, actor, ESCALATED, ticket.getEscalationReason());
+        recordNotifiableChange(ticket, actor, ESCALATED, ticket.getEscalationReason());
     }
 
     @Transactional
@@ -182,7 +233,7 @@ public class SupportTicketService {
                     "Only resolved tickets without a pending request can be submitted for reopening");
         }
         ticket.requestReopening(requester, workflowReason(reason));
-        recordHistory(ticket, requester, REOPENING_REQUESTED, ticket.getReopenReason());
+        recordNotifiableChange(ticket, requester, REOPENING_REQUESTED, ticket.getReopenReason());
     }
 
     @Transactional
@@ -198,9 +249,11 @@ public class SupportTicketService {
         }
         TicketStatus previous = ticket.getStatus();
         ticket.reviewReopening(reviewer, approve);
-        recordHistory(ticket, reviewer, approve ? REOPENING_APPROVED : REOPENING_REJECTED,
+        ActionType action = approve ? REOPENING_APPROVED : REOPENING_REJECTED;
+        recordHistory(ticket, reviewer, action,
                 approve ? "Reopening approved" : "Reopening rejected");
         recordStatusChange(ticket, reviewer, previous);
+        notifications.record(ticket, reviewer, action);
     }
 
     private User workflowStaff(String email) {
@@ -229,6 +282,7 @@ public class SupportTicketService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
     }
 
+    @Transactional
     public TicketDetails details(String email, Long id) {
         User viewer = requireActiveUser(email);
         SupportTicket ticket = findTicket(id);
@@ -239,8 +293,13 @@ public class SupportTicketService {
             default -> history.findAllByTicketIdOrderByCreatedAtAscIdAsc(id);
         };
         boolean canComment = !"ISP_EMPLOYEE".equals(viewer.getRole()) && ticket.isCommunicationAllowed();
-        return new TicketDetails(ticket, comments.findAllByTicketIdOrderByCreatedAtAscIdAsc(id),
-                canComment, entries);
+        List<TicketComment> ticketComments = comments.findAllByTicketIdOrderByCreatedAtAscIdAsc(id);
+        Instant updatedAt = ticket.getUpdatedAt();
+        if ("CUSTOMER".equals(viewer.getRole())) {
+            updatedAt = entries.isEmpty() ? ticket.getCreatedAt() : entries.get(entries.size() - 1).getCreatedAt();
+        }
+        notifications.markTicketRead(viewer, ticket);
+        return new TicketDetails(ticket, ticketComments, canComment, entries, updatedAt);
     }
 
     @Transactional
@@ -250,7 +309,7 @@ public class SupportTicketService {
             throw new AccessDeniedException("This account cannot add ticket comments");
         }
         // Keep assignment and status stable until the comment transaction finishes.
-        SupportTicket ticket = tickets.findByIdForComment(id)
+        SupportTicket ticket = tickets.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
         verifyTicketAccess(author, ticket);
         if (!ticket.isCommunicationAllowed()) {
@@ -262,11 +321,11 @@ public class SupportTicketService {
         }
         TicketComment comment = comments.save(new TicketComment(ticket, author, normalized));
         ticket.recordCommentAt(comment.getCreatedAt());
-        recordHistory(ticket, author, COMMENT_ADDED, "Comment added");
+        recordNotifiableChange(ticket, author, COMMENT_ADDED, "Comment added");
     }
 
     public record TicketDetails(SupportTicket ticket, List<TicketComment> comments, boolean canComment,
-                                List<TicketHistory> history) {}
+                                List<TicketHistory> history, Instant updatedAt) {}
 
     private Optional<User> findActiveUser(String email) {
         return users.findByEmail(email).filter(User::isActive);
@@ -295,11 +354,12 @@ public class SupportTicketService {
         User actor = requireStaff(email);
         SupportTicket ticket = findTicket(id);
         TicketPriority previous = ticket.getPriority();
-        ticket.setStaffPriority(priority);
-        if (previous != priority) {
-            recordHistory(ticket, actor, PRIORITY_CHANGED,
-                    changeDetails("Priority", previous == null ? "Pending review" : previous, priority));
+        if (previous == priority) {
+            return;
         }
+        ticket.setStaffPriority(priority);
+        recordNotifiableChange(ticket, actor, PRIORITY_CHANGED,
+                changeDetails("Priority", previous == null ? "Pending review" : previous, priority));
     }
 
     public List<User> assignableTechnicians(String email) {
@@ -318,6 +378,43 @@ public class SupportTicketService {
         changeAssignment(ticket, actor, technician);
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public AutomaticAssignmentResult assignAutomatically(String email, Long id, Long version, boolean reassign) {
+        User actor = requireStaff(email);
+        // The shared lock is held through commit. Read the workload after acquiring it.
+        tickets.lockAutomaticAssignment();
+        SupportTicket ticket = tickets.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+        User current = ticket.getAssignedTechnician();
+        if (current != null && !reassign) {
+            return new AutomaticAssignmentResult(null, "This ticket already has an assigned technician.");
+        }
+        if (!ticket.getVersion().equals(version)) {
+            return new AutomaticAssignmentResult(null, "The ticket changed. Review it before assigning again.");
+        }
+
+        List<TechnicianWorkload> ranked = technicianWorkload().stream()
+                .filter(workload -> current == null || !workload.getTechnicianId().equals(current.getId()))
+                .sorted(Comparator.comparingLong((TechnicianWorkload workload) -> workload.getActiveCount()
+                                + workload.getUrgentCount())
+                        .thenComparing(TechnicianWorkload::getTechnicianId))
+                .toList();
+        for (TechnicianWorkload workload : ranked) {
+            Optional<User> eligible = users.findByIdForAssignment(workload.getTechnicianId())
+                    .filter(user -> user.isActive() && TECHNICIAN_ROLE.equals(user.getRole()));
+            if (eligible.isPresent()) {
+                User selected = eligible.get();
+                changeAssignment(ticket, actor, selected);
+                return new AutomaticAssignmentResult(selected.getId(), null);
+            }
+        }
+        String problem = current == null ? "No active support technicians are available."
+                : "No other active support technicians are available.";
+        return new AutomaticAssignmentResult(null, problem);
+    }
+
+    public record AutomaticAssignmentResult(Long technicianId, String problem) {}
+
     @Transactional
     public void removeTechnician(String email, Long id) {
         User actor = requireAdministrator(email);
@@ -327,7 +424,7 @@ public class SupportTicketService {
     private void changeAssignment(SupportTicket ticket, User actor, User technician) {
         User previous = ticket.getAssignedTechnician();
         if (ticket.changeAssignedTechnician(technician)) {
-            recordHistory(ticket, actor, technician == null ? TECHNICIAN_UNASSIGNED : TECHNICIAN_ASSIGNED,
+            recordNotifiableChange(ticket, actor, technician == null ? TECHNICIAN_UNASSIGNED : TECHNICIAN_ASSIGNED,
                     changeDetails("Assigned technician", previous == null ? "Unassigned" : previous.getFullName(),
                             technician == null ? "Unassigned" : technician.getFullName()));
         }
@@ -335,6 +432,10 @@ public class SupportTicketService {
 
     public List<TechnicianWorkload> technicianWorkload(String email) {
         requireStaff(email);
+        return technicianWorkload();
+    }
+
+    private List<TechnicianWorkload> technicianWorkload() {
         return tickets.findTechnicianWorkload(TECHNICIAN_ROLE,
                 List.of(TicketStatus.OPEN, TicketStatus.IN_PROGRESS, TicketStatus.ESCALATED),
                 List.of(TicketPriority.HIGH, TicketPriority.CRITICAL));
@@ -365,7 +466,9 @@ public class SupportTicketService {
         }
         recordStatusChange(ticket, actor, previous);
         if (status == TicketStatus.RESOLVED) {
-            recordHistory(ticket, actor, RESOLUTION_RECORDED, ticket.getResolutionDescription());
+            recordNotifiableChange(ticket, actor, RESOLUTION_RECORDED, ticket.getResolutionDescription());
+        } else {
+            notifications.record(ticket, actor, STATUS_CHANGED);
         }
     }
 
@@ -381,6 +484,11 @@ public class SupportTicketService {
 
     private void recordHistory(SupportTicket ticket, User actor, ActionType action, String details) {
         history.save(new TicketHistory(ticket, actor, action, details));
+    }
+
+    private void recordNotifiableChange(SupportTicket ticket, User actor, ActionType action, String details) {
+        recordHistory(ticket, actor, action, details);
+        notifications.record(ticket, actor, action);
     }
 
     private User requireAdministrator(String email) {

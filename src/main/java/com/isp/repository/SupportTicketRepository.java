@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import com.isp.entity.SupportTicket.TicketStatus;
@@ -21,17 +22,22 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select ticket from SupportTicket ticket where ticket.id = :id")
-    Optional<SupportTicket> findByIdForComment(@Param("id") Long id);
+    Optional<SupportTicket> findByIdForUpdate(@Param("id") Long id);
+
+    @Modifying
+    @Query(value = "insert into automatic_assignment_lock (id) values (1) on duplicate key update id = id",
+            nativeQuery = true)
+    void lockAutomaticAssignment();
 
     @Override
     @EntityGraph(attributePaths = {"customer", "assignedTechnician"})
     List<SupportTicket> findAll(Specification<SupportTicket> specification, Sort sort);
 
     @EntityGraph(attributePaths = {"customer", "assignedTechnician"})
-    List<SupportTicket> findAllByStatusOrderByCreatedAtDescIdDesc(TicketStatus status);
+    List<SupportTicket> findAllByStatus(TicketStatus status);
 
     @Query("""
-            select technician.fullName as fullName, technician.email as email,
+            select technician.id as technicianId, technician.fullName as fullName, technician.email as email,
                    count(ticket.id) as activeCount,
                    sum(case when ticket.priorityConfirmed = true and ticket.priority in :urgentPriorities
                             then 1 else 0 end) as urgentCount
@@ -47,6 +53,7 @@ public interface SupportTicketRepository extends JpaRepository<SupportTicket, Lo
             @Param("urgentPriorities") List<TicketPriority> urgentPriorities);
 
     interface TechnicianWorkload {
+        Long getTechnicianId();
         String getFullName();
         String getEmail();
         long getActiveCount();
