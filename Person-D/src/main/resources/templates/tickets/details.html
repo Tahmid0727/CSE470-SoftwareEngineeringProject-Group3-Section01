@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support ticket details</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<main class="login-card ticket-card">
+    <p><a th:href="${staffView} ? @{/tickets/manage} : (${technicianView} ? @{/tickets/assigned} : @{/tickets})"
+          th:text="${staffView == true ? 'Manage tickets' : (technicianView == true ? 'Assigned tickets' : 'My support tickets')}">Support tickets</a></p>
+    <h1 th:text="${ticket.subject}">Ticket subject</h1>
+    <dl>
+        <dt th:if="${staffView == true or technicianView == true}">Customer</dt>
+        <dd th:if="${staffView == true or technicianView == true}">
+            <span th:text="${ticket.customer.fullName}"></span>
+            (<span th:text="${ticket.customer.email}"></span>)
+        </dd>
+        <dt>Description</dt>
+        <dd class="ticket-description" th:text="${ticket.description}"></dd>
+        <dt>Category</dt>
+        <dd th:text="${ticket.category}"></dd>
+        <dt th:if="${staffView == true or technicianView == true}">Priority</dt>
+        <dd th:if="${staffView == true or technicianView == true}"
+            th:text="${ticket.priority ?: 'Pending staff review'}"></dd>
+        <dt>Status</dt>
+        <dd th:text="${ticket.status}"></dd>
+        <dt th:if="${ticket.resolutionDescription != null}">Resolution</dt>
+        <dd th:if="${ticket.resolutionDescription != null}" class="ticket-description"
+            th:text="${ticket.resolutionDescription}"></dd>
+        <dt th:if="${ticket.resolvedAt != null}">Resolved (UTC)</dt>
+        <dd th:if="${ticket.resolvedAt != null}">
+            <time th:datetime="${ticket.resolvedAt}" th:text="${ticket.resolvedAt}"></time>
+        </dd>
+        <dt>Created (UTC)</dt>
+        <dd><time th:datetime="${ticket.createdAt}" th:text="${ticket.createdAt}"></time></dd>
+        <dt>Last updated (UTC)</dt>
+        <dd><time th:datetime="${updatedAt}" th:text="${updatedAt}"></time></dd>
+        <dt>Assigned technician</dt>
+        <dd th:text="${ticket.assignedTechnician == null ? 'Unassigned' : ticket.assignedTechnician.fullName}"></dd>
+    </dl>
+    <form th:if="${statusOptions != null and !statusOptions.empty}" method="post"
+          th:action="${technicianView} ? @{/tickets/assigned/{id}/status(id=${ticket.id})} : @{/tickets/manage/{id}/status(id=${ticket.id})}">
+        <label for="status">Update status</label>
+        <select id="status" name="status" required>
+            <option value="">Select a status</option>
+            <option th:each="option : ${statusOptions}" th:value="${option}" th:text="${option}"></option>
+        </select>
+        <th:block th:if="${!statusOptions.?[name() == 'RESOLVED'].empty}">
+            <label for="resolution">Resolution (required when selecting RESOLVED)</label>
+            <textarea id="resolution" name="resolution" th:maxlength="${resolutionMaxLength}" rows="4"></textarea>
+        </th:block>
+        <button type="submit">Save status</button>
+    </form>
+    <form th:if="${staffView}" method="post" th:action="@{/tickets/manage/{id}/priority(id=${ticket.id})}">
+        <label for="priority">Set priority</label>
+        <select id="priority" name="priority" required>
+            <option value="">Select a priority</option>
+            <option th:each="priority : ${priorities}" th:value="${priority}" th:text="${priority}"
+                    th:selected="${priority == ticket.priority}"></option>
+        </select>
+        <button type="submit">Save priority</button>
+    </form>
+    <section th:if="${staffView}">
+        <h2>Technician assignment</h2>
+        <form th:unless="${technicians.empty}" method="post"
+              th:action="@{/tickets/manage/{id}/assignment(id=${ticket.id})}">
+            <label for="technicianId">Manual assignment</label>
+            <select id="technicianId" name="technicianId" required>
+                <option value="">Select a technician</option>
+                <option th:each="technician : ${technicians}" th:value="${technician.id}"
+                        th:text="|${technician.fullName} (${technician.email})|"
+                        th:selected="${ticket.assignedTechnician != null and technician.id == ticket.assignedTechnician.id}"></option>
+            </select>
+            <button type="submit">Save assignment</button>
+        </form>
+        <h3>Automatic assignment</h3>
+        <form method="post" th:action="@{/tickets/manage/{id}/assignment/automatic(id=${ticket.id})}">
+            <input type="hidden" name="version" th:value="${ticket.version}">
+            <button type="submit" name="reassign" th:value="${ticket.assignedTechnician != null}"
+                    th:disabled="${technicians.empty}"
+                    th:text="${ticket.assignedTechnician == null ? 'Automatically assign' : 'Automatically reassign'}"></button>
+            <p th:if="${automaticTechnicianId != null and ticket.assignedTechnician != null and automaticTechnicianId == ticket.assignedTechnician.id}"
+               th:text="|Automatically assigned to ${#strings.isEmpty(ticket.assignedTechnician.fullName) ? ticket.assignedTechnician.email : ticket.assignedTechnician.fullName}|"></p>
+            <p th:if="${automaticAssignmentProblem != null or technicians.empty}"
+               th:text="${automaticAssignmentProblem ?: 'No active support technicians are available.'}"></p>
+        </form>
+        <form th:if="${assignmentAdmin == true and ticket.assignedTechnician != null}" method="post"
+              th:action="@{/tickets/manage/{id}/assignment/remove(id=${ticket.id})}">
+            <button type="submit">Remove assignment</button>
+        </form>
+    </section>
+    <section th:if="${ticket.escalated or ticket.escalatedAt != null or ((technicianView == true or assignmentAdmin == true) and ticket.escalationAllowed)}">
+        <h2>Escalation</h2>
+        <p th:if="${ticket.escalated}">Awaiting higher-level support.</p>
+        <div th:if="${ticket.escalatedAt != null}">
+            <p>
+                Last escalated by <strong th:text="${ticket.escalatedBy.fullName}"></strong>
+                <time th:datetime="${ticket.escalatedAt}" th:text="${ticket.escalatedAt}"></time> (UTC)
+            </p>
+            <p class="ticket-description" th:text="${ticket.escalationReason}"></p>
+        </div>
+        <form th:if="${(technicianView == true or assignmentAdmin == true) and ticket.escalationAllowed}" method="post"
+              th:action="${technicianView} ? @{/tickets/assigned/{id}/escalation(id=${ticket.id})} : @{/tickets/manage/{id}/escalation(id=${ticket.id})}">
+            <label for="escalation-reason">Why is higher-level support needed?</label>
+            <textarea id="escalation-reason" name="reason" rows="3" th:maxlength="${workflowReasonMaxLength}" required></textarea>
+            <button type="submit">Escalate ticket</button>
+        </form>
+    </section>
+    <section th:if="${ticket.reopenState != null or (staffView != true and technicianView != true and ticket.reopenRequestAllowed)}">
+        <h2>Reopening</h2>
+        <div th:if="${ticket.reopenState != null}">
+            <p>
+                <strong th:text="${ticket.reopenState}"></strong>
+                · Requested by <span th:text="${ticket.reopenRequestedBy.fullName}"></span>
+                <time th:datetime="${ticket.reopenRequestedAt}" th:text="${ticket.reopenRequestedAt}"></time> (UTC)
+            </p>
+            <p class="ticket-description" th:text="${ticket.reopenReason}"></p>
+            <p th:if="${ticket.reopenReviewedAt != null}">
+                Reviewed by <span th:text="${ticket.reopenReviewedBy.fullName}"></span>
+                <time th:datetime="${ticket.reopenReviewedAt}" th:text="${ticket.reopenReviewedAt}"></time> (UTC)
+            </p>
+        </div>
+        <form th:if="${staffView != true and technicianView != true and ticket.reopenRequestAllowed}" method="post"
+              th:action="@{/tickets/{id}/reopening(id=${ticket.id})}">
+            <label for="reopen-reason">Why should this ticket be reopened?</label>
+            <textarea id="reopen-reason" name="reason" rows="3" th:maxlength="${workflowReasonMaxLength}" required></textarea>
+            <button type="submit">Request reopening</button>
+        </form>
+        <form th:if="${(technicianView == true or assignmentAdmin == true) and ticket.reopenPending}" method="post"
+              th:action="${technicianView} ? @{/tickets/assigned/{id}/reopening/review(id=${ticket.id})} : @{/tickets/manage/{id}/reopening/review(id=${ticket.id})}">
+            <input type="hidden" name="version" th:value="${ticket.version}">
+            <button type="submit" name="approve" value="true">Approve reopening</button>
+            <button type="submit" name="approve" value="false">Reject reopening</button>
+        </form>
+    </section>
+    <section id="comments">
+        <h2>Comments</h2>
+        <p th:if="${comments.empty}">No comments yet.</p>
+        <article th:each="comment : ${comments}">
+            <p>
+                <strong th:text="${comment.author.fullName}"></strong>
+                <time th:datetime="${comment.createdAt}" th:text="${comment.createdAt}"></time>
+                (UTC)
+            </p>
+            <p class="ticket-description" th:text="${comment.text}"></p>
+        </article>
+        <form th:if="${canComment}" method="post"
+              th:action="${staffView} ? @{/tickets/manage/{id}/comments(id=${ticket.id})} : (${technicianView} ? @{/tickets/assigned/{id}/comments(id=${ticket.id})} : @{/tickets/{id}/comments(id=${ticket.id})})">
+            <label for="comment-text">Add a comment</label>
+            <textarea id="comment-text" name="text" rows="4" th:maxlength="${commentMaxLength}" required></textarea>
+            <button type="submit">Post comment</button>
+        </form>
+        <p th:unless="${ticket.communicationAllowed}">Comments are closed for this ticket.</p>
+    </section>
+    <section id="history">
+        <h2>Ticket history</h2>
+        <p th:if="${history.empty}">No ticket history recorded yet.</p>
+        <ol th:unless="${history.empty}">
+            <li th:each="entry : ${history}">
+                <p>
+                    <strong th:text="${#strings.capitalize(#strings.replace(#strings.toLowerCase(entry.actionType.name()), '_', ' '))}"></strong>
+                    by <span th:text="${entry.actor.fullName}"></span>
+                    <time th:datetime="${entry.createdAt}" th:text="${entry.createdAt}"></time> (UTC)
+                </p>
+                <p class="ticket-description" th:text="${entry.details}"></p>
+            </li>
+        </ol>
+    </section>
+</main>
+</body>
+</html>

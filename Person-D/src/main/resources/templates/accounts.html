@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Manage Accounts</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+            padding: 30px;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #2563eb;
+            color: white;
+        }
+
+        a {
+            margin-right: 10px;
+        }
+
+        input {
+            padding: 10px;
+            width: 250px;
+        }
+
+        button {
+            padding: 10px 15px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h2>Manage User Accounts</h2>
+
+    <p th:if="${param.success}" style="color: green;">
+        Account created successfully!
+    </p>
+
+    <a th:href="@{/accounts/create}">Create New Account</a>
+
+    <br><br>
+
+    <form th:action="@{/accounts}" method="get">
+        <input type="text" name="keyword"
+               placeholder="Search by name or email"
+               th:value="${keyword}">
+
+        <button type="submit">Search</button>
+
+        <a th:href="@{/accounts}">Clear Search</a>
+    </form>
+
+    <br>
+
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+
+        <tr th:each="user : ${users}">
+            <td th:text="${user.id}"></td>
+            <td th:text="${user.fullName}"></td>
+            <td th:text="${user.email}"></td>
+            <td th:text="${user.role}"></td>
+            <td th:text="${user.phone}"></td>
+
+            <td th:text="${user.active ? 'Active' : 'Inactive'}"></td>
+
+            <td>
+                <form th:if="${user.role != 'ADMIN'}"
+                      th:action="@{/accounts/toggle-status/{id}(id=${user.id})}"
+                      method="post">
+
+                    <button type="submit"
+                            th:text="${user.active ? 'Deactivate' : 'Activate'}">
+                    </button>
+                </form>
+
+                <span th:if="${user.role == 'ADMIN'}">
+                    Protected
+                </span>
+            </td>
+        </tr>
+    </table>
+
+</div>
+</body>
+</html>
