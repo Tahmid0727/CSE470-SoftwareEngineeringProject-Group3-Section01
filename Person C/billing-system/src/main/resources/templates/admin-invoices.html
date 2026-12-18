@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin - Invoices &amp; Billing Generation (F14)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container py-4">
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">Generate Monthly Customer Invoice (F14 - Admin)</h5>
+        </div>
+        <div class="card-body">
+            <form th:action="@{/admin/invoices/generate}" method="post" class="row g-3">
+                <div class="col-md-2">
+                    <label class="form-label">Customer ID</label>
+                    <input type="number" name="customerId" class="form-control" value="1" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Subscription ID</label>
+                    <input type="number" name="subscriptionId" class="form-control" value="101" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Amount (BDT)</label>
+                    <input type="number" step="0.01" name="amount" class="form-control" value="1200" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Period Start</label>
+                    <input type="date" name="billingPeriodStart" class="form-control" th:value="${today}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Period End</label>
+                    <input type="date" name="billingPeriodEnd" class="form-control" th:value="${nextMonth}" required>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">Generate Bill</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">All Customer Invoices</h5>
+            <span class="badge bg-secondary" th:text="${#lists.size(invoices)} + ' Total'"></span>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Customer</th>
+                    <th>Billing Period</th>
+                    <th>Due Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="inv : ${invoices}">
+                    <td th:text="'#' + ${inv.id}"></td>
+                    <td>
+                        <a th:href="@{/billing/customer/{cid}(cid=${inv.customerId})}"
+                           th:text="'Customer #' + ${inv.customerId}"></a>
+                    </td>
+                    <td th:text="${inv.billingPeriodStart} + ' to ' + ${inv.billingPeriodEnd}"></td>
+                    <td th:text="${inv.dueDate}"></td>
+                    <td class="fw-bold" th:text="${inv.amount} + ' BDT'"></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${inv.status.name() == 'PAID'} ? 'bg-success' : (${inv.status.name() == 'OVERDUE'} ? 'bg-danger' : 'bg-warning text-dark')"
+                              th:text="${inv.status}"></span>
+                    </td>
+                    <td>
+                        <a th:href="@{/invoices/{id}(id=${inv.id})}" class="btn btn-sm btn-outline-dark">Receipt</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

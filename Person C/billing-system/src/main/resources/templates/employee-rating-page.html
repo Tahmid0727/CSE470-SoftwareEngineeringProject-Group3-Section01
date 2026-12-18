@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Technician Ratings &amp; Feedback (F20)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="container py-4">
+    <div th:if="${statusMessage}" class="alert alert-success" th:text="${statusMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="mb-0" th:text="${isAdmin} ? 'Technician Performance Ratings (F20 - Admin)' : 'Rate Support Technician (F20)'"></h3>
+            <small class="text-muted">
+                Overall Technician Score: <strong th:text="${averageRating} + ' / 5.0'"></strong>
+                (<span th:text="${totalRatings}"></span> evaluations)
+            </small>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Customer Submission Form (Hidden for Admin) -->
+        <div class="col-md-4" th:if="${!isAdmin}">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">Submit Technician Feedback</h5>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-3">
+                        Submitting as <strong th:text="${currentUserName}">Customer #1</strong>
+                    </p>
+                    <form th:action="@{/employee-ratings/submit}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Technician ID</label>
+                            <input type="number" name="technicianId" class="form-control" value="10" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Technician Name</label>
+                            <input type="text" name="technicianName" class="form-control"
+                                   placeholder="e.g., Tanvir Hasan" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Support Ticket ID (Optional)</label>
+                            <input type="number" name="ticketId" class="form-control" placeholder="e.g., 501">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Service Quality Rating</label>
+                            <select name="rating" class="form-select" required>
+                                <option value="5">5 - Outstanding Support</option>
+                                <option value="4">4 - Helpful &amp; Timely</option>
+                                <option value="3">3 - Satisfactory</option>
+                                <option value="2">2 - Slow Response</option>
+                                <option value="1">1 - Unresolved / Poor</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Feedback</label>
+                            <textarea name="feedback" rows="3" class="form-control"
+                                      placeholder="Describe how the technician resolved your issue..." required></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Submit Technician Rating</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technician Ratings Log -->
+        <div th:class="${isAdmin} ? 'col-12' : 'col-md-8'">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Submitted Technician Evaluations</h5>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Technician</th>
+                            <th>Ticket #</th>
+                            <th>Customer</th>
+                            <th>Rating</th>
+                            <th>Feedback</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(ratings)}">
+                            <td colspan="5" class="text-center text-muted py-4">No technician ratings recorded yet.</td>
+                        </tr>
+                        <tr th:each="r : ${ratings}">
+                            <td>
+                                <strong th:text="${r.technicianName}"></strong>
+                                <small class="text-muted" th:text="'(ID #' + ${r.technicianId} + ')'"></small>
+                            </td>
+                            <td th:text="${r.ticketId != null ? '#' + r.ticketId : 'N/A'}"></td>
+                            <td th:text="'Customer #' + ${r.customerId}"></td>
+                            <td>
+                                <span class="badge bg-warning text-dark" th:text="${r.rating} + ' / 5 ★'"></span>
+                            </td>
+                            <td th:text="${r.feedback}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
